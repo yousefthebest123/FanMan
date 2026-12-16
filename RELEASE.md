@@ -12,11 +12,12 @@ Download **FanMan.exe**, close previous versions and double-click. Start in **Se
 
 - Drive a curve from the hotter of two sensors, add hysteresis and delay speed reductions.
 - Replay a draft against recent readings before applying it. Replay is an estimate and excludes hardware-specific limits.
-- Build named multi-channel profiles. Review every curve before applying. A failed group write requests automatic control for the affected selection.
+- Copy one curve to several fans or build named profiles with different curves. Review every curve before applying. A failed group write requests automatic control for the affected selection.
 - Add local channel names and search fan sensors by name, device or ID.
 
 ### Monitoring
 
+- Use Ctrl+F for fan search, Ctrl+M for Mini view and Ctrl+R to restore automatic control. Right-click the tray icon for quick access.
 - Pin a movable mini monitor above other windows. Set per-sensor temperature alerts and receive tray notifications.
 - Monitor active targets and RPM readings independently. Existing v0.2 single-channel curves remain importable.
 

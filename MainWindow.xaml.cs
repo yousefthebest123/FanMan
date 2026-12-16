@@ -101,7 +101,7 @@ public partial class MainWindow : Window
         timer.Tick+=async (_,_)=>await Poll(new("poll"));
         Interval.SelectionChanged+=(_,_)=>{
             settings.Refresh=Interval.SelectedIndex;
-            timer.Interval=TimeSpan.FromSeconds(Interval.SelectedIndex+1);
+            timer.Interval=TimeSpan.FromSeconds(frame?.Probe is {Seconds:>0}?1:Interval.SelectedIndex+1);
             Persist();
         };
         timer.Interval=TimeSpan.FromSeconds(Interval.SelectedIndex+1);
@@ -163,6 +163,9 @@ public partial class MainWindow : Window
                 await ApplyGroup();
                 Tests.Assert(frame!.Targets.Count==1);
                 await Poll(new("all"));
+                OpenMini(this,new RoutedEventArgs());
+                Tests.Assert(mini!=null && summary!.Text.Contains("RPM"));
+                mini!.Close();
                 Navigate(6);
                 await Poll(new("probe","fan0"));
                 Tests.Assert(frame.Probe?.Seconds>0);
@@ -227,6 +230,8 @@ public partial class MainWindow : Window
             var old=frame;
             frame=await session.Send(cmd);
             var now=DateTime.Now;
+            var interval=TimeSpan.FromSeconds(frame.Probe is {Seconds:>0}?1:Interval.SelectedIndex+1);
+            if(timer.Interval!=interval)timer.Interval=interval;
             if(cmd.Action=="poll")
             {
                 if(layout==null||!layout.Matches(frame.Data))layout=new Layout(frame.Data);
@@ -241,6 +246,8 @@ public partial class MainWindow : Window
                 SceneNote.Text=frame.Accepted?"Applied "+cmd.Group.Count+" curves. Check actual RPM on Fans.":"Selection failed. Review Activity.";
             }
             if(cmd.Action=="poll" && frame.Data.Length==0)LogOnce("No sensors found. Review hardware access in Settings.");
+            if(old?.Probe is {Seconds:>0} && frame.Probe is {Seconds:0} finished)
+                Log("Identification "+(finished.Interrupted?"stopped":"finished")+" • "+Label(finished.Channel));
             if(cmd.Action!="poll")Log(cmd.Action+" "+cmd.Id+" • "+frame.Targets.Count+" active");
             if(old!=null && old.Targets.Count>frame.Targets.Count && cmd.Action=="poll" && old.Probe is not {Seconds:>0})Log("Active control count decreased. Check channel status.");
             Warn(string.Join(Environment.NewLine,frame.Issues.Concat(alarms.Check(frame.Data,settings.Alerts))));
@@ -325,7 +332,7 @@ public partial class MainWindow : Window
                 var note=new TextBlock{Style=(Style)FindResource("Muted"),TextTrimming=TextTrimming.CharacterEllipsis,TextWrapping=TextWrapping.NoWrap};
                 stack.Children.Add(new TextBlock{Text=TitleOf(r),TextWrapping=TextWrapping.NoWrap,TextTrimming=TextTrimming.CharacterEllipsis});
                 var ribbon=new DockPanel();
-                var trace=new Polyline{Width=68,Height=28,VerticalAlignment=VerticalAlignment.Center,
+                var trace=new Polyline{Width=52,Height=28,VerticalAlignment=VerticalAlignment.Center,
                     Stroke=Mint,StrokeThickness=1.8,StrokeLineJoin=PenLineJoin.Round,Margin=new Thickness(3,0,0,0)};
                 traces[panel][r.Id]=trace;
                 DockPanel.SetDock(trace,Dock.Right);ribbon.Children.Add(trace);ribbon.Children.Add(value);
@@ -363,7 +370,7 @@ public partial class MainWindow : Window
                     _=>""
                 };
             }
-            if(panel==LabStats || traceId=="" || (panel.ActualWidth>0&&panel.ActualWidth<795))trace.Visibility=Visibility.Collapsed;
+            if(panel==LabStats || traceId=="" || (panel.ActualWidth>0&&panel.ActualWidth<710))trace.Visibility=Visibility.Collapsed;
             else
             {
                 var recent=history.TakeLast(48).Select(x=>ValueAt(x.Schema,x.Values,traceId)).Where(x=>x!=null).Select(x=>x!.Value).ToArray();
@@ -373,7 +380,7 @@ public partial class MainWindow : Window
                     double hi=recent.Max(),lo=recent.Min(),mid=(hi+lo)/2;
                     double range=Math.Max(hi-lo,r.Unit=="RPM"?300:8);
                     var points=new PointCollection();
-                    for(int i=0;i<recent.Length;i++)points.Add(new Point(i*66.0/(recent.Length-1)+1,14-(recent[i]-mid)/range*24));
+                    for(int i=0;i<recent.Length;i++)points.Add(new Point(i*50.0/(recent.Length-1)+1,14-(recent[i]-mid)/range*24));
                     trace.Points=points;
                 }
             }
@@ -423,6 +430,8 @@ public partial class MainWindow : Window
     {
         string id=Selected(Channel);
         Alias.Text=settings.Aliases.GetValueOrDefault(id,"");
+        ReplayPlot.Children.Clear();
+        ReplayInfo.Text="Replay the draft on recent temperature readings. This does not write to hardware.";
         if(profiles.TryGetValue(id,out var policy))Fill(policy);
         else
         {

@@ -121,7 +121,7 @@
       <UniformGrid x:Name="Overview" Columns="3"/>
      </StackPanel>
      <StackPanel>
-      <TextBlock Style="{StaticResource Muted}" Text="Select a control to tune it. Each speed sensor is listed separately so you can pair the correct RPM reading. A detected header may be empty."/>
+      <TextBlock Style="{StaticResource Muted}" Text="Select a control to tune it. RPM sensors are listed separately. Some headers may be empty."/>
       <DockPanel Margin="0,4,0,12"><Button Content="Identify a fan" DockPanel.Dock="Right" Click="GoLab"/><Button Content="Clear" DockPanel.Dock="Right" Click="ClearFilter"/><TextBox Width="235" DockPanel.Dock="Left" x:Name="FanSearch" Margin="0,3,10,3" ToolTip="Search device name, alias or channel"/><TextBlock DockPanel.Dock="Right" Text="Search by name or device" Style="{StaticResource Muted}"/></DockPanel>
       <TextBlock Text="Speed controls" Style="{StaticResource Title}"/>
       <UniformGrid x:Name="Controls" Columns="3"/>
@@ -166,7 +166,7 @@
      <StackPanel>
       <WrapPanel><Button Content="Export readings (CSV)" Click="Export"/><Button Content="Copy diagnostics" Click="CopyReport"/></WrapPanel>
       <TextBlock Text="Session events" Style="{StaticResource Title}" Margin="0,18,0,6"/>
-      <TextBox x:Name="Events" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="395"/>
+      <TextBox x:Name="Events" VerticalContentAlignment="Top" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="395"/>
       <TextBlock Text="Power and utilization" Style="{StaticResource Title}" Margin="0,18,0,6"/>
       <UniformGrid x:Name="Power" Columns="3"/>
      </StackPanel>

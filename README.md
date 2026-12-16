@@ -6,13 +6,40 @@ A native Windows x64 fan controller and temperature monitor. The single executab
 
 **[Download FanMan.exe](https://github.com/yousefthebest123/FanMan/releases/latest/download/FanMan.exe)** · [Releases and source](https://github.com/yousefthebest123/FanMan/releases) · [GPLv3](LICENSE)
 
+![Fan Lab comparison of two simulated GPU fans](docs/fan-lab.png)
+
 ## First launch
 
 1. Quit old FanMan sessions and any other fan controller. Start FanMan.exe. It begins in monitoring mode. In Settings you can try the simulator without controlling hardware.
 2. Open **Heat** to see temperatures and peaks. Open **Fans** to compare control channels and RPM sensors. The list depends on the hardware and drivers. Headers can exist without a connected fan.
 3. For live control, choose **Run as admin**. This restarts FanMan and prompts for Windows approval. Some motherboard and CPU sensors require the official signed [PawnIO driver](https://pawnio.eu/). FanMan does not install drivers. After a driver change choose **Rescan hardware**.
-4. Select a control in **Fans**, verify which physical fan it drives and choose its temperature source in **Curves**. Pair its RPM sensor if known. Check the selected channel carefully. Never use an unknown header or a pump as a fan. Apply one channel at a time and verify the actual response.
+4. Select a control in **Fans**, verify which physical fan it drives and choose its temperature source in **Curves**. Pair its RPM sensor if known. Check the selected channel carefully. Never use an unknown header or a pump as a fan. Test channels individually before grouping them.
 5. **Restore all** requests automatic control for channels this session changed. Use it before closing the app. Closing also requests restoration. **Minimize to tray** keeps the process running. Double-click the tray icon to reopen.
+
+## Find a mismatched fan
+
+1. Go to **Fan Lab** and select two RPM sensors. Pick a time window and hover over the graph to inspect individual samples. Freeze it while the controller continues to monitor. Export the data for comparison.
+2. To try a repeatable fault, open **Settings > Try demo mode**. On **Fan Lab**, select the two GPU fans and click **Simulate RPM gap**. One reading jumps to 4,550 RPM. Toggle again to clear the fault. Different RPM readings can reflect different fans, controllers or reporting errors.
+3. To identify a real fan, first verify that its control drives a fan and is in automatic mode. Close competing utilities and watch the fans. Choose **Start test** in Fan Lab. It requests full speed for about nine seconds and then requests automatic control. Stop early with **Stop test**. Polling or driver delays can extend the test. Never use an unknown header or a pump.
+4. A suggested match requires at least 250 RPM of increase and 150 RPM of separation from the runner-up. Other fans may also speed up under load. Confirm the physical response and choose **Review match in Curves**. Nothing is paired permanently until you save a profile.
+
+## Tune a group
+
+1. In **Curves**, select a channel and give it a name. Pick one temperature source or use the hotter of two. Hysteresis holds speed during small temperature drops. The cooldown delays reductions and never delays increases.
+2. Try **Replay draft** after collecting samples. It estimates responses on up to 600 recent samples. Replay excludes channel minimums, extra guard sensors and readings outside the accepted temperature range. It never controls the hardware.
+3. Use **Stage for profile** to build a custom set or **Copy to fans** to start several channels from the same curve. Separate RPM choices prevent copying one fan's stall detector onto another fan. Check the suggested or missing pairings.
+4. Save the selection under **Profiles**. Loading a profile stages it without changing hardware. Applying it checks the full selection first. If a group write fails, FanMan tries to release changed channels to their defaults. It does not recreate a prior curve on those channels.
+5. Live and simulator profiles, aliases, temperature alerts and refresh intervals use separate JSON files under `%LOCALAPPDATA%\FanMan`. Profiles never start automatically. Verify every pairing after hardware changes. Existing v0.2 curve files work through **Import curve**.
+
+## Shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+R | Restore all controlled fans |
+| Ctrl+M | Open a draggable always-on-top monitor |
+| Ctrl+F | Search by fan name, alias or device |
+
+Shortcuts work while the main window has focus. Right-click the tray icon for monitoring and restore actions. Temperature alerts clear after a 3°C drop below the threshold. Alerts do not change fan speeds.
 
 ## Inside the app
 
@@ -22,6 +49,8 @@ A native Windows x64 fan controller and temperature monitor. The single executab
 | Fans | Inspect reported speeds and tune supported channels independently. |
 | Heat | Select a sensor for its three-minute graph. View and clear session peaks. |
 | Curves | Drag six points, enter exact speeds, use presets, set cooldown and pair stall monitoring. Save or load a JSON profile for a channel. |
+| Fan Lab | Run a timed identification test, compare graphs, freeze and export paired RPM. |
+| Profiles | Save named groups with distinct curves, temperature inputs and tachometers. |
 | Activity | View control events, utilization and power. Export up to 1,800 polling samples or copy a diagnostic summary. Review device names before sharing. |
 | Settings | Check GitHub Releases, enable optional checks on startup, rescan devices, try simulation or select a polling interval. |
 
@@ -32,7 +61,7 @@ Update checks send a request to GitHub for the latest public release. No hardwar
 - NVIDIA cards use the installed NVML driver for per-fan requests when the necessary functions and limits are available. Error 4 means access was denied. Administrator rights do not guarantee driver support.
 - LibreHardwareMonitor scans CPU, GPU, board, memory, storage and controller hardware. Supported board and GPU control channels can expose speed requests. Other channels provide telemetry only. Fans connected to a splitter may share a single control and report a single RPM.
 - Identified pump channels are monitoring only. A generically named header could still be connected to a pump. Always check the board wiring. Sensor names, control names and tachometers are not guaranteed to correspond.
-- An active target is a request, not confirmation of physical RPM. Check the fan itself. Hardware APIs may ignore writes or report incorrect values.
+- An active target shows the requested speed. Check the fan itself. Hardware APIs may ignore writes or report incorrect values.
 
 ## Experimental software
 

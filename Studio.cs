@@ -146,6 +146,7 @@ public partial class MainWindow
     void Capture(object s,RoutedEventArgs e)
     {
         if(frame==null)return;
+        if(frame.Probe is {Seconds:>0}){SceneNote.Text="Finish the identification test first.";return;}
         staged.Clear();
         foreach(var r in frame.Data)
             if(frame.Targets.ContainsKey(r.Id)&&profiles.TryGetValue(r.Id,out var p)&&frame.Probe is not {Seconds:>0})
