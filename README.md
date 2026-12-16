@@ -1,8 +1,10 @@
+<img src="ui/FanMan.png" width="92" height="92" alt="">
+
 # FanMan
 
 FanMan (FanManager) is an open-source GPU fan controller for Windows with a local browser dashboard.
 
-**[Download FanMan.exe for Windows x64](https://github.com/yousefthebest123/FanMan/releases/download/v0.1.2/FanMan.exe)** · [Release notes and source code](https://github.com/yousefthebest123/FanMan/releases/tag/v0.1.2) · GPLv3
+**[Download FanMan.exe for Windows x64](https://github.com/yousefthebest123/FanMan/releases/download/v0.1.3/FanMan.exe)** · [Release notes and source code](https://github.com/yousefthebest123/FanMan/releases/tag/v0.1.3) · GPLv3
 
 ## Getting started
 
@@ -31,7 +33,7 @@ If the dashboard disconnects, check the console. If the driver fails to restore 
 From source, use Python 3.10+ and run `python fanman.py --demo` for simulation or `python fanman.py --gpu 0` for Windows monitoring (zero-based NVML index). Run `python -m unittest -v` for hardware-free tests. For the browser smoke test install Playwright, run `python -m playwright install chromium`, then `python browser_test.py`. To build a standalone Windows executable with PyInstaller installed:
 
 ```powershell
-python -m PyInstaller --clean --noconfirm --onefile --name FanMan --add-data "ui:ui" fanman.py
+python -m PyInstaller --clean --noconfirm --onefile --name FanMan --icon ui/FanMan.ico --add-data "ui:ui" fanman.py
 dist\FanMan.exe --demo
 ```
 

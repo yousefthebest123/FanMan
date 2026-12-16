@@ -17,6 +17,8 @@ from recovery import Guard, child
 
 UI = Path(__file__).resolve().parent / 'ui'
 ASSETS = {'/': ('index.html', 'text/html'), '/style.css': ('style.css', 'text/css'),
+          '/FanMan.png': ('FanMan.png', 'image/png'),
+          '/favicon.ico': ('FanMan.ico', 'image/x-icon'),
           '/app.js': ('app.js', 'text/javascript')}
 
 
@@ -38,7 +40,7 @@ class Handler(BaseHTTPRequestHandler):
     def respond(self, body, mime='application/json', status=200):
         data = json.dumps(body).encode() if mime == 'application/json' else body
         self.send_response(status)
-        self.send_header('Content-Type', mime+'; charset=utf-8')
+        self.send_header('Content-Type', mime if mime.startswith('image/') else mime+'; charset=utf-8')
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
@@ -109,7 +111,7 @@ def main():
             choice = dialog(None, 'Open live NVIDIA monitoring?\n\n'
                             'Yes    Monitor your GPU (fan control starts off)\n'
                             'No      Try the simulator without touching hardware\n'
-                            'Cancel    Exit', 'FanMan v0.1.2', 0x23)
+                            'Cancel    Exit', 'FanMan v0.1.3', 0x23)
             if choice not in (6, 7):
                 return 0
             args.demo = choice == 7

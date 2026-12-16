@@ -2,7 +2,13 @@
 
 Download **FanMan.exe** under Assets and double-click it. Everything is included. Choose **Yes** for live NVIDIA monitoring or **No** to try the simulator. Keep the console window open while using the dashboard. Select **Quit** in the dashboard to exit.
 
-## Changes in v0.1.2
+## Changes in v0.1.3
+
+- Replaced the default Windows executable icon with the new FanMan logo at ten sizes from 16 to 256 pixels.
+- Added matching artwork to the dashboard, browser tab and project README.
+- Added a build check that compares the Windows icon resources against the original artwork.
+
+## Included from v0.1.2
 
 - Simplified the release title.
 - Missing sensor readings now display **N/A**.

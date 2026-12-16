@@ -5,7 +5,22 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import struct
+import pefile
 from urllib.request import Request, urlopen
+
+# Compare every RT_ICON resource in the built executable with its ICO frame.
+ico = Path('ui/FanMan.ico').read_bytes()
+count = struct.unpack_from('<H', ico, 4)[0]
+assert count == 10
+frames = []
+for i in range(count):
+    length, start = struct.unpack_from('<II', ico, 6 + 16*i + 8)
+    frames.append(ico[start:start+length])
+with pefile.PE('dist/FanMan.exe') as pe:
+    icons = next(item for item in pe.DIRECTORY_ENTRY_RESOURCE.entries if item.id == 3)
+    resources = [entry.directory.entries[0].data.struct for entry in icons.directory.entries]
+    assert sorted(pe.get_data(r.OffsetToData, r.Size) for r in resources) == sorted(frames)
 
 with tempfile.TemporaryDirectory() as folder:
     exe = shutil.copy('dist/FanMan.exe', folder)
@@ -19,6 +34,8 @@ with tempfile.TemporaryDirectory() as folder:
         assert origin.startswith('http://127.0.0.1:')
         for path in ('/', '/style.css', '/app.js'):
             assert urlopen(origin + path, timeout=5).read()
+        assert urlopen(origin + '/favicon.ico', timeout=5).read() == ico
+        assert urlopen(origin + '/FanMan.png', timeout=5).read() == Path('ui/FanMan.png').read_bytes()
         def post(route, body=None):
             request = Request(origin + route, json.dumps(body or {}).encode(),
                               {'Origin': origin, 'X-FanMan': token})

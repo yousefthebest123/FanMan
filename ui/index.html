@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
 <title>FanMan • Cooling console</title>
 <link rel="stylesheet" href="style.css"><script src="app.js" defer></script></head>
 <body>
@@ -10,7 +11,7 @@
 <use href="#blade" transform="rotate(180 50 50)"/><use href="#blade" transform="rotate(240 50 50)"/>
 <use href="#blade" transform="rotate(300 50 50)"/><circle cx="50" cy="50" r="9"/></g>
 </defs></svg>
-<header><div class="wrap bar"><strong><svg viewBox="0 0 100 100"><use href="#rotor"/></svg>FanMan</strong>
+<header><div class="wrap bar"><strong><img src="/FanMan.png" alt="" width="39" height="39">FanMan</strong>
 <nav><button class="active" data-tab="overview">Overview</button><button data-tab="studio">Curve studio</button><button data-tab="log">Activity</button></nav>
 <span id="status">Connecting</span><button id="quit">Quit</button></div></header>
 <main class="wrap">
@@ -42,7 +43,7 @@
 <button id="apply" class="primary">Apply curve</button>
 </article></div></section>
 <section id="log" hidden><article><div class="row"><h2>Session events</h2><button class="download">↓ Export CSV</button></div><p>Up to 100 events. CSV includes the last 1,800 telemetry samples.</p><div id="events"></div></article></section>
-<footer><span id="note"></span><span>FanManager &nbsp; / &nbsp; v0.1.2</span></footer>
+<footer><span id="note"></span><span>FanManager &nbsp; / &nbsp; v0.1.3</span></footer>
 </main>
 <dialog><h2>Enable GPU fan control?</h2><p>Close other fan controllers first. This changes the driver policy for every fan on this GPU. Keep this session open and watch temperatures. A driver or system failure may prevent automatic recovery.</p><p id="summary"></p><form method="dialog"><button>Cancel</button><button value="yes" class="primary">Enable control</button></form></dialog>
 </body></html>
