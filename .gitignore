@@ -1,7 +1,6 @@
-__pycache__/
-*.py[cod]
-*.spec
+bin/
+obj/
 dist/
-build/
-.venv/
+.vs/
+*.user
 *.csv

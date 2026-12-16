@@ -1,0 +1,124 @@
+<Window x:Class="FanMan.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="FanMan" Width="1220" Height="810" MinWidth="920" MinHeight="610" WindowStartupLocation="CenterScreen" Icon="FanMan.png"
+ Background="#0C131F" Foreground="#EDF5FF" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
+ <Window.Resources>
+  <SolidColorBrush x:Key="Mint" Color="#55EBCD"/>
+  <Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="#233349"/><Setter Property="Foreground" Value="#EEF7FF"/>
+   <Setter Property="Margin" Value="0,3,8,3"/><Setter Property="Padding" Value="14,9"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+     <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value="0.8"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Primary" BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
+   <Setter Property="Background" Value="{StaticResource Mint}"/><Setter Property="Foreground" Value="#0B2227"/>
+  </Style>
+  <Style TargetType="TextBox"><Setter Property="Background" Value="#0D1726"/><Setter Property="Foreground" Value="White"/><Setter Property="CaretBrush" Value="White"/><Setter Property="BorderBrush" Value="#384C64"/><Setter Property="Padding" Value="8,6"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
+  <Style x:Key="Panel" TargetType="Border"><Setter Property="CornerRadius" Value="12"/><Setter Property="Background" Value="#152134"/><Setter Property="Padding" Value="18"/><Setter Property="Margin" Value="0,0,10,12"/></Style>
+  <Style x:Key="Muted" TargetType="TextBlock"><Setter Property="Foreground" Value="#A1B5CC"/><Setter Property="FontSize" Value="13"/><Setter Property="Margin" Value="0,5,0,6"/></Style>
+  <Style x:Key="Title" TargetType="TextBlock"><Setter Property="FontSize" Value="19"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,8"/></Style>
+  <Style TargetType="ComboBox"><Setter Property="Padding" Value="8"/><Setter Property="MinHeight" Value="32"/><Setter Property="Margin" Value="0,0,8,8"/></Style>
+ </Window.Resources>
+ <Grid>
+  <Grid.ColumnDefinitions><ColumnDefinition Width="196"/><ColumnDefinition/></Grid.ColumnDefinitions>
+  <Border Background="#111C2C" Padding="16,24,10,18">
+   <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="3,0,0,32">
+     <Image Width="40" Height="40" Source="FanMan.png"/><TextBlock Text="FanMan" FontSize="23" FontWeight="Bold" Margin="9,0"/>
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Bottom">
+     <TextBlock x:Name="Access" Foreground="{StaticResource Mint}" Margin="5,6"/>
+     <Button x:Name="Admin" Content="Run as admin" Click="Elevate"/>
+     <Button Content="Minimize to tray" Click="ToTray"/>
+     <TextBlock Text="FanManager  /  v0.2.0" Style="{StaticResource Muted}"/>
+    </StackPanel>
+    <StackPanel x:Name="Nav"/>
+   </DockPanel>
+  </Border>
+  <DockPanel Grid.Column="1" Margin="26,22,16,12">
+   <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+    <Button DockPanel.Dock="Right" Content="Restore all" Click="Restore" Style="{StaticResource Primary}"/>
+    <TextBlock x:Name="PageTitle" FontSize="30" FontWeight="SemiBold"/>
+   </DockPanel>
+   <TextBlock DockPanel.Dock="Bottom" x:Name="Status" Style="{StaticResource Muted}" Text="Discovering devices..."/>
+   <Border x:Name="Banner" Visibility="Collapsed" DockPanel.Dock="Top" Background="#462C26" CornerRadius="8" Padding="12" Margin="0,0,10,12">
+    <TextBlock x:Name="Warning" Foreground="#FFD2AC" MaxHeight="75"/>
+   </Border>
+   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
+    <Grid x:Name="Pages">
+     <StackPanel>
+      <UniformGrid x:Name="Metrics" Columns="3"/>
+      <Border Style="{StaticResource Panel}"><StackPanel>
+       <DockPanel><TextBlock Text="Temperature history" Style="{StaticResource Title}"/><TextBlock Text="Last 3 minutes" HorizontalAlignment="Right" Style="{StaticResource Muted}"/></DockPanel>
+       <Canvas Height="192" x:Name="History" ClipToBounds="True"/>
+       <TextBlock x:Name="Legend" Style="{StaticResource Muted}"/>
+      </StackPanel></Border>
+      <TextBlock Text="Fan channels" Style="{StaticResource Title}"/>
+      <UniformGrid x:Name="Overview" Columns="3"/>
+     </StackPanel>
+     <StackPanel>
+      <TextBlock Style="{StaticResource Muted}" Text="Select a control to tune it. Each speed sensor is listed separately so you can pair the correct RPM reading. A detected header may be empty."/>
+      <TextBlock Text="Speed controls" Style="{StaticResource Title}"/>
+      <UniformGrid x:Name="Controls" Columns="3"/>
+      <TextBlock Text="Tachometers" Style="{StaticResource Title}"/>
+      <UniformGrid x:Name="Fans" Columns="3"/>
+     </StackPanel>
+     <StackPanel>
+      <DockPanel><Button Content="Clear peaks" DockPanel.Dock="Right" Click="ClearPeaks"/><TextBlock Style="{StaticResource Muted}" Text="All available temperature sensors. Peaks are tracked for this session."/></DockPanel>
+      <Border Style="{StaticResource Panel}"><StackPanel><ComboBox x:Name="HeatSelect" DisplayMemberPath="Label" SelectedValuePath="Id"/><Canvas x:Name="HeatPlot" Height="165" ClipToBounds="True"/></StackPanel></Border>
+      <UniformGrid x:Name="Heat" Columns="3"/>
+     </StackPanel>
+     <StackPanel>
+      <Border Style="{StaticResource Panel}">
+       <StackPanel>
+        <TextBlock Text="Control channel" Style="{StaticResource Muted}"/>
+        <ComboBox x:Name="Channel" DisplayMemberPath="Label" SelectedValuePath="Id"/>
+        <UniformGrid Columns="2">
+         <StackPanel><TextBlock Text="Temperature source" Style="{StaticResource Muted}"/><ComboBox x:Name="Source" DisplayMemberPath="Label" SelectedValuePath="Id"/></StackPanel>
+         <StackPanel><TextBlock Text="RPM sensor for stall detection" Style="{StaticResource Muted}"/><ComboBox x:Name="Tach" DisplayMemberPath="Label" SelectedValuePath="Id"/></StackPanel>
+        </UniformGrid>
+        <WrapPanel><Button Click="Preset" Content="Quiet"/><Button Click="Preset" Content="Balanced"/><Button Click="Preset" Content="Performance"/><Button Click="Preset" Content="Full speed"/><TextBlock Text="Cooldown (s)" Margin="16,0,8,0"/><TextBox x:Name="Delay" Width="54" Text="4"/></WrapPanel>
+        <Canvas x:Name="Curve" Background="Transparent" Height="175" Cursor="Hand" ClipToBounds="True"/>
+        <UniformGrid Columns="6" x:Name="Points"/>
+        <TextBlock Style="{StaticResource Muted}" Text="Drag a point or enter percentages. Higher driver limits and thermal minimums take priority. Apply each channel separately. Never select a pump header."/>
+        <WrapPanel><Button x:Name="ApplyButton" Style="{StaticResource Primary}" Click="Apply" Content="Apply to channel"/><Button Click="ResetOne" Content="Restore channel"/><Button Click="Save" Content="Save profile"/><Button Click="LoadProfile" Content="Load profile"/></WrapPanel>
+        <TextBlock x:Name="PolicyInfo" Foreground="{StaticResource Mint}" Margin="0,8,0,0"/>
+       </StackPanel>
+      </Border>
+     </StackPanel>
+     <StackPanel>
+      <WrapPanel><Button Content="Export readings (CSV)" Click="Export"/><Button Content="Copy diagnostics" Click="CopyReport"/></WrapPanel>
+      <TextBlock Text="Session events" Style="{StaticResource Title}" Margin="0,18,0,6"/>
+      <TextBox x:Name="Events" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="395"/>
+      <TextBlock Text="Power and utilization" Style="{StaticResource Title}" Margin="0,18,0,6"/>
+      <UniformGrid x:Name="Power" Columns="3"/>
+     </StackPanel>
+     <StackPanel>
+      <Border Style="{StaticResource Panel}"><StackPanel>
+       <TextBlock Text="FanMan 0.2.0" Style="{StaticResource Title}"/>
+       <TextBlock x:Name="UpdateInfo" Style="{StaticResource Muted}" Text="Check GitHub for a newer release."/>
+       <WrapPanel><Button Content="Check for updates" Click="Update" Style="{StaticResource Primary}"/><Button Content="Open releases" Click="OpenReleases"/></WrapPanel>
+       <CheckBox x:Name="AutoCheck" Foreground="White" Margin="0,12" Content="Check for updates at startup" Click="Preference"/>
+      </StackPanel></Border>
+      <Border Style="{StaticResource Panel}"><StackPanel>
+       <TextBlock Text="Hardware access" Style="{StaticResource Title}"/>
+       <TextBlock Style="{StaticResource Muted}" Text="Administrator access is required for manual control. Some motherboard, CPU and controller sensors require PawnIO. Hardware support varies. Never let two programs control the same header."/>
+       <WrapPanel><Button Content="PawnIO website" Click="Pawn"/><Button Content="Rescan hardware" Click="Rescan"/><Button x:Name="Switch" Content="Try demo mode" Click="SwitchMode"/></WrapPanel>
+       <TextBlock Text="Refresh interval" Style="{StaticResource Muted}"/>
+       <ComboBox x:Name="Interval" SelectedIndex="0" Width="200" HorizontalAlignment="Left"><ComboBoxItem Content="1 second"/><ComboBoxItem Content="2 seconds"/><ComboBoxItem Content="3 seconds"/></ComboBox>
+       <TextBlock Style="{StaticResource Muted}" Text="Minimizing to tray keeps cooling active and pauses chart rendering. Closing the window requests automatic control for every active channel."/>
+      </StackPanel></Border>
+     </StackPanel>
+    </Grid>
+   </ScrollViewer>
+  </DockPanel>
+ </Grid>
+</Window>
