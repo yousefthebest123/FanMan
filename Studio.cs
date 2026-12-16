@@ -58,6 +58,37 @@ public partial class MainWindow
             Navigate(7);BuildStage();
         }catch(Exception ex){Warn(ex.Message);}
     }
+    void StageMany(object s,RoutedEventArgs e)
+    {
+        if(frame==null)return;
+        Policy rule;
+        try{rule=Draft();}catch(Exception ex){Warn(ex.Message);return;}
+        var choices=new Dictionary<Reading,CheckBox>();
+        var root=new DockPanel{Margin=new Thickness(18)};
+        var description=new TextBlock{Text="Stage a copy for each selected channel. Review RPM pairings before applying. Nothing is written yet.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,14)};
+        DockPanel.SetDock(description,Dock.Top);root.Children.Add(description);
+        var commit=new Button{Content="Stage selected",Style=(Style)FindResource("Primary")};
+        DockPanel.SetDock(commit,Dock.Bottom);root.Children.Add(commit);
+        var list=new StackPanel();
+        foreach(var r in frame.Data.Where(x=>x.Writable && x.Unit=="%"))
+        {
+            var box=new CheckBox{Content=Label(r.Id)+"  ("+r.Id+")",Foreground=Brushes.White,Margin=new Thickness(2,8,0,8),IsChecked=r.Id==Selected(Channel)};
+            list.Children.Add(box);choices[r]=box;
+        }
+        if(choices.Count==0){Warn("No writable fans. Check permissions.");return;}
+        root.Children.Add(new ScrollViewer{Content=list,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
+        var win=new Window{Owner=this,Title="Copy curve",Width=510,Height=450,Background=Background,Foreground=Foreground,
+            WindowStartupLocation=WindowStartupLocation.CenterOwner,Content=root};
+        commit.Click+=(_,_)=>win.DialogResult=true;
+        if(win.ShowDialog()!=true)return;
+        foreach(var (r,box) in choices.Where(x=>x.Value.IsChecked==true))
+        {
+            string rpm=r.Id==Selected(Channel)?rule.Rpm:
+                frame.Data.Any(x=>x.Id==r.Id+"/rpm" && x.Value!=null)?r.Id+"/rpm":"";
+            staged[r.Id]=new(r.Device,r.Name,rule with {Rpm=rpm});
+        }
+        SceneNote.Text="Curves staged. Review your channels and pairings.";Navigate(7);
+    }
     void BuildStage()
     {
         StagedRows.Children.Clear();
@@ -220,6 +251,16 @@ public partial class MainWindow
             }
         }
     }
+    void InspectPair(object sender,MouseEventArgs e)
+    {
+        if(comparison.Count==0 || LabPlot.ActualWidth<=65)return;
+        double ratio=Math.Clamp((e.GetPosition(LabPlot).X-46)/(LabPlot.ActualWidth-65),0,1);
+        var time=comparison[0].Time+(comparison[^1].Time-comparison[0].Time)*ratio;
+        var p=comparison.MinBy(x=>Math.Abs((x.Time-time).Ticks))!;
+        double? diff=p.A!=null&&p.B!=null?Math.Abs(p.A.Value-p.B.Value):null;
+        CursorInfo.Text=$"{p.Time:HH:mm:ss}   A {Format(p.A,"RPM")}    B {Format(p.B,"RPM")}    Gap {Format(diff,"RPM")}";
+    }
+    void LeavePair(object sender,MouseEventArgs e)=>CursorInfo.Text="Hover over the chart to inspect readings.";
     void ToggleFreeze(object s,RoutedEventArgs e)
     {
         frozen=frozen==null?comparison:null;
@@ -254,7 +295,7 @@ public partial class MainWindow
         }
         var last=comparison.LastOrDefault();
         var pairs=comparison.Where(x=>x.A!=null&&x.B!=null).Select(x=>Math.Abs(x.A!.Value-x.B!.Value)).ToArray();
-        Cards(LabStats,[new("a","Fan A","Fan A","RPM",last?.A),new("b","Fan B","Fan B","RPM",last?.B),
+        Cards(LabStats,[new("a",LeftFan.Text,"Fan A","RPM",last?.A),new("b",RightFan.Text,"Fan B","RPM",last?.B),
             new("gap","Absolute difference","Gap","RPM",last?.A!=null&&last.B!=null?Math.Abs(last.A.Value-last.B.Value):null)]);
         LabSummary.Text=pairs.Length==0?"Choose two distinct sensors with RPM readings.":$"{pairs.Length} paired samples   •   Mean gap {pairs.Average():N0} RPM   •   Peak gap {pairs.Max():N0} RPM   •   {pairs.Count(x=>x>=800)} samples at 800+ RPM";
         var top=comparison.Select(x=>Math.Max(x.A??0,x.B??0)).DefaultIfEmpty(0).Max();

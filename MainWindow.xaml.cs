@@ -38,6 +38,7 @@ public partial class MainWindow : Window
     readonly Dictionary<string,Policy> profiles=new();
     readonly Dictionary<Panel,Dictionary<string,(TextBlock Value,TextBlock Note)>> tiles=new();
     readonly Queue<string> log=new();
+    readonly Dictionary<Panel,Dictionary<string,Polyline>> traces=new();
     readonly Session session;
     readonly bool demo,test;
     readonly Tray tray=new();
@@ -106,6 +107,12 @@ public partial class MainWindow : Window
         timer.Interval=TimeSpan.FromSeconds(Interval.SelectedIndex+1);
         Loaded+=Boot;
         Closing+=CloseWindow;
+        PreviewKeyDown+=async (_,e)=>{
+            if(Keyboard.Modifiers!=ModifierKeys.Control)return;
+            if(e.Key==Key.R){e.Handled=true;await Poll(new("all"));}
+            if(e.Key==Key.M){e.Handled=true;OpenMini(this,new RoutedEventArgs());}
+            if(e.Key==Key.F){e.Handled=true;Navigate(1);FanSearch.Focus();FanSearch.SelectAll();}
+        };
         Navigate(0);
     }
 
@@ -115,6 +122,12 @@ public partial class MainWindow : Window
         {
             tray.Icon=System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!);
             tray.Text="FanMan";
+            var menu=new System.Windows.Forms.ContextMenuStrip();
+            menu.Items.Add("Open FanMan",null,(_,_)=>{Show();WindowState=WindowState.Normal;Activate();tray.Visible=false;Render();});
+            menu.Items.Add("Mini view",null,(_,_)=>OpenMini(this,new RoutedEventArgs()));
+            menu.Items.Add("Restore all fans",null,async (_,_)=>await Poll(new("all")));
+            menu.Items.Add("Exit",null,(_,_)=>Close());
+            tray.ContextMenuStrip=menu;
             tray.DoubleClick+=(_,_)=>{Show();WindowState=WindowState.Normal;Activate();tray.Visible=false;Render();};
             session.Start();started=true;
             Log(demo?"Simulator started":"Monitoring started");
@@ -229,7 +242,7 @@ public partial class MainWindow : Window
             }
             if(cmd.Action=="poll" && frame.Data.Length==0)LogOnce("No sensors found. Review hardware access in Settings.");
             if(cmd.Action!="poll")Log(cmd.Action+" "+cmd.Id+" • "+frame.Targets.Count+" active");
-            if(old!=null && old.Targets.Count>frame.Targets.Count && cmd.Action=="poll")Log("Active control count decreased. Check channel status.");
+            if(old!=null && old.Targets.Count>frame.Targets.Count && cmd.Action=="poll" && old.Probe is not {Seconds:>0})Log("Active control count decreased. Check channel status.");
             Warn(string.Join(Environment.NewLine,frame.Issues.Concat(alarms.Check(frame.Data,settings.Alerts))));
             RefreshMini();
             Access.Text=demo?"●  SIMULATION":frame.Admin?"●  Administrator":"●  Read only";
@@ -270,7 +283,7 @@ public partial class MainWindow : Window
             if(test){Console.Error.WriteLine(ex);Application.Current.Shutdown(1);return;}
             MessageBox.Show("Unable to confirm shutdown. Check cooling. "+ex.Message,"FanMan");
         }
-        mini?.Close();tray.Dispose();closed=true;
+        mini?.Close();tray.ContextMenuStrip?.Dispose();tray.Dispose();closed=true;
         if(restart!=null)
         {
             try{Process.Start(new ProcessStartInfo(Environment.ProcessPath!,restart=="admin"?"":restart){UseShellExecute=true,Verb=restart=="admin"?"runas":"open"});}
@@ -302,7 +315,7 @@ public partial class MainWindow : Window
         var data=items.ToArray();
         if(!tiles.TryGetValue(panel,out var map)||!map.Keys.SequenceEqual(data.Select(x=>x.Id)))
         {
-            panel.Children.Clear();tiles[panel]=map=new();
+            panel.Children.Clear();tiles[panel]=map=new();traces[panel]=new();
             if(data.Length==0)panel.Children.Add(new TextBlock{Text="No readings available. Check Settings for hardware access.",Margin=new Thickness(6,10,6,20)});
             foreach(var r in data)
             {
@@ -311,7 +324,12 @@ public partial class MainWindow : Window
                 var value=new TextBlock{FontSize=24,FontWeight=FontWeights.SemiBold};
                 var note=new TextBlock{Style=(Style)FindResource("Muted"),TextTrimming=TextTrimming.CharacterEllipsis,TextWrapping=TextWrapping.NoWrap};
                 stack.Children.Add(new TextBlock{Text=TitleOf(r),TextWrapping=TextWrapping.NoWrap,TextTrimming=TextTrimming.CharacterEllipsis});
-                stack.Children.Add(value);stack.Children.Add(note);
+                var ribbon=new DockPanel();
+                var trace=new Polyline{Width=68,Height=28,VerticalAlignment=VerticalAlignment.Center,
+                    Stroke=Mint,StrokeThickness=1.8,StrokeLineJoin=PenLineJoin.Round,Margin=new Thickness(3,0,0,0)};
+                traces[panel][r.Id]=trace;
+                DockPanel.SetDock(trace,Dock.Right);ribbon.Children.Add(trace);ribbon.Children.Add(value);
+                stack.Children.Add(ribbon);stack.Children.Add(note);
                 if(interactive)
                 {
                     card.Cursor=Cursors.Hand;card.MouseLeftButtonUp+=(_,_)=>{Navigate(3);Channel.SelectedValue=r.Id;};
@@ -332,7 +350,33 @@ public partial class MainWindow : Window
         {
             var (v,n)=map[r.Id];
             v.Text=Format(r.Value,r.Unit);
-            v.Foreground=r.Unit=="°C" && r.Value>=80?Amber:Mint;
+            var trace=traces[panel][r.Id];
+            v.Foreground=(r.Unit=="°C" && r.Value>=80)||(panel==LabStats && r.Id=="gap" && r.Value>=800)
+                ?Amber:r.Id=="b"||r.Id=="m2"?Blue:Mint;
+            trace.Stroke=v.Foreground;
+            string traceId=r.Id;
+            if(panel==Metrics)
+            {
+                traceId=r.Id switch{
+                    "m1"=>frame!.Data.FirstOrDefault(x=>x.Id=="cpu"||x.Name.Contains("CPU Package"))?.Id??"",
+                    "m2"=>frame!.Data.FirstOrDefault(x=>x.Id=="gpu"||x.Id.StartsWith("nv/")&&x.Unit=="°C"||x.Name.StartsWith("GPU Core"))?.Id??"",
+                    _=>""
+                };
+            }
+            if(panel==LabStats || traceId=="" || (panel.ActualWidth>0&&panel.ActualWidth<795))trace.Visibility=Visibility.Collapsed;
+            else
+            {
+                var recent=history.TakeLast(48).Select(x=>ValueAt(x.Schema,x.Values,traceId)).Where(x=>x!=null).Select(x=>x!.Value).ToArray();
+                trace.Visibility=recent.Length<2?Visibility.Collapsed:Visibility.Visible;
+                if(recent.Length>=2)
+                {
+                    double hi=recent.Max(),lo=recent.Min(),mid=(hi+lo)/2;
+                    double range=Math.Max(hi-lo,r.Unit=="RPM"?300:8);
+                    var points=new PointCollection();
+                    for(int i=0;i<recent.Length;i++)points.Add(new Point(i*66.0/(recent.Length-1)+1,14-(recent[i]-mid)/range*24));
+                    trace.Points=points;
+                }
+            }
             n.Text=interactive?(frame!.Targets.TryGetValue(r.Id,out var speed)?"Target "+speed+"%":r.Writable?"Tune channel  ›":"Read only")+"  •  "+r.Device:
                 r.Unit=="°C" && peaks.TryGetValue(r.Id,out var peak)?"Peak "+Format(peak,r.Unit)+"  •  "+r.Device:r.Device;
         }

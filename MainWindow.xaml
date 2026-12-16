@@ -25,9 +25,55 @@
   <Style x:Key="Panel" TargetType="Border"><Setter Property="CornerRadius" Value="12"/><Setter Property="Background" Value="#151F2E"/><Setter Property="Padding" Value="18"/><Setter Property="Margin" Value="0,0,10,12"/></Style>
   <Style x:Key="Muted" TargetType="TextBlock"><Setter Property="Foreground" Value="#A1B5CC"/><Setter Property="FontSize" Value="13"/><Setter Property="Margin" Value="0,5,0,6"/></Style>
   <Style x:Key="Title" TargetType="TextBlock"><Setter Property="FontSize" Value="19"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,8"/></Style>
-  <Style TargetType="ComboBox"><Setter Property="Padding" Value="8"/><Setter Property="MinHeight" Value="32"/><Setter Property="Margin" Value="0,0,8,8"/></Style>
+  <Style TargetType="ComboBoxItem">
+   <Setter Property="Foreground" Value="#E8F4FF"/><Setter Property="Padding" Value="11,8"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem">
+    <Border x:Name="ChoiceRow" Background="Transparent" Padding="{TemplateBinding Padding}">
+     <ContentPresenter/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsSelected" Value="True"><Setter TargetName="ChoiceRow" Property="Background" Value="#1D484E"/></Trigger>
+     <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ChoiceRow" Property="Background" Value="#2E445B"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="ComboBox">
+   <Setter Property="Foreground" Value="#EBF4FF"/><Setter Property="Margin" Value="0,0,8,8"/>
+   <Setter Property="MinHeight" Value="36"/><Setter Property="MaxDropDownHeight" Value="320"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
+    <Grid>
+     <ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}">
+      <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+       <Border x:Name="Frame" Background="#0D1726" BorderBrush="#384C64" BorderThickness="1" CornerRadius="6">
+        <Path Data="M 0,0 L 4,4 8,0" Stroke="#9DB4C9" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+       </Border>
+       <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#55EBCD"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></ToggleButton.Template>
+     </ToggleButton>
+     <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" IsHitTestVisible="False" Margin="10,7,30,7" VerticalAlignment="Center"/>
+     <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Placement="Bottom" Focusable="False">
+      <Border Background="#101C2B" BorderBrush="#344760" CornerRadius="6" BorderThickness="1" Padding="4" MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+       <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer>
+      </Border>
+     </Popup>
+    </Grid>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="ScrollBar">
+   <Setter Property="Width" Value="9"/><Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+    <Track x:Name="PART_Track" IsDirectionReversed="True">
+     <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0"/></Track.DecreaseRepeatButton>
+     <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#40556B" Margin="1" CornerRadius="3"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+     <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0"/></Track.IncreaseRepeatButton>
+    </Track>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
  </Window.Resources>
- <Grid>
+ <Grid Background="#0B1019">
   <Grid.ColumnDefinitions><ColumnDefinition Width="196"/><ColumnDefinition/></Grid.ColumnDefinitions>
   <Border Background="#101927" Padding="16,24,10,18">
    <DockPanel>
@@ -67,7 +113,7 @@
        </DockPanel></Border>
       <UniformGrid x:Name="Metrics" Columns="3"/>
       <Border Style="{StaticResource Panel}"><StackPanel>
-       <DockPanel><TextBlock Text="Temperature history" Style="{StaticResource Title}"/><TextBlock Text="Last 3 minutes" HorizontalAlignment="Right" Style="{StaticResource Muted}"/></DockPanel>
+       <DockPanel><TextBlock Text="Thermal history" Style="{StaticResource Title}"/><TextBlock Text="Last 3 minutes" HorizontalAlignment="Right" Style="{StaticResource Muted}"/></DockPanel>
        <Canvas Height="192" x:Name="History" ClipToBounds="True"/>
        <TextBlock x:Name="Legend" Style="{StaticResource Muted}"/>
       </StackPanel></Border>
@@ -95,7 +141,7 @@
      <StackPanel>
       <Border Style="{StaticResource Panel}">
        <StackPanel>
-        <TextBlock Text="Control channel" Style="{StaticResource Muted}"/>
+        <TextBlock Text="Control channel · choose a header, then give it a local name below" Style="{StaticResource Muted}"/>
         <ComboBox x:Name="Channel" DisplayMemberPath="Label" SelectedValuePath="Id"/>
         <DockPanel><Button Content="Save name" DockPanel.Dock="Right" Click="Rename"/><TextBox x:Name="Alias" ToolTip="Local channel name" MaxLength="36" Margin="0,3,8,3"/></DockPanel>
         <UniformGrid Columns="3">
@@ -107,7 +153,7 @@
         <Canvas x:Name="Curve" Background="Transparent" Height="175" Cursor="Hand" ClipToBounds="True"/>
         <UniformGrid Columns="6" x:Name="Points"/>
         <TextBlock Style="{StaticResource Muted}" Text="Drag a point or enter percentages. Higher driver limits and thermal minimums take priority. Never select a pump header."/>
-        <WrapPanel><Button x:Name="ApplyButton" Style="{StaticResource Primary}" Click="Apply" Content="Apply to channel"/><Button Click="ResetOne" Content="Restore channel"/><Button Click="StageOne" Content="Stage for profile"/><Button Click="Save" Content="Export curve"/><Button Click="LoadProfile" Content="Import curve"/></WrapPanel>
+        <WrapPanel><Button x:Name="ApplyButton" Style="{StaticResource Primary}" Click="Apply" Content="Apply to channel"/><Button Click="ResetOne" Content="Restore channel"/><Button Click="StageOne" Content="Stage for profile"/><Button Click="StageMany" Content="Copy to fans..."/><Button Click="Save" Content="Export curve"/><Button Click="LoadProfile" Content="Import curve"/></WrapPanel>
         <TextBlock x:Name="PolicyInfo" Foreground="{StaticResource Mint}" Margin="0,8,0,0"/>
        </StackPanel>
       </Border>
@@ -152,8 +198,8 @@
          <StackPanel><TextBlock Text="●  FAN B" Foreground="#53BFFF" Margin="0,4,0,6"/><ComboBox x:Name="RightFan" DisplayMemberPath="Label" SelectedValuePath="Id"/></StackPanel>
         </UniformGrid>
         <UniformGrid Columns="3" x:Name="LabStats"/>
-        <Canvas Height="175" x:Name="LabPlot" ClipToBounds="True" Background="Transparent"/>
-        <TextBlock x:Name="LabSummary" Style="{StaticResource Muted}"/>
+        <Canvas Height="175" MouseMove="InspectPair" MouseLeave="LeavePair" x:Name="LabPlot" ClipToBounds="True" Background="Transparent"/>
+        <TextBlock x:Name="CursorInfo" FontFamily="Consolas" Margin="0,5,0,0" Foreground="{StaticResource Mint}" Text="Hover over the chart to inspect readings."/><TextBlock x:Name="LabSummary" Style="{StaticResource Muted}"/>
         <WrapPanel><Button x:Name="Freeze" Content="Freeze graph" Click="ToggleFreeze"/><Button Content="Export comparison" Click="ExportPair"/><Button x:Name="Fault" Content="Simulate RPM gap" Click="FaultDemo"/></WrapPanel>
        </StackPanel>
       </Border>
