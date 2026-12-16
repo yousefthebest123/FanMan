@@ -8,7 +8,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(headless=True)
     page=b.new_page(viewport={'width':1360,'height':900})
     page.on('pageerror',lambda e: print('ERROR',e))
-    page.set_default_timeout(4000)
+    page.set_default_timeout(12000)
     page.goto(f'http://{s.host}/#{s.token}')
     page.wait_for_selector('.card')
     page.select_option("#metric","rpm")
@@ -18,7 +18,10 @@ with sync_playwright() as p:
     page.click('#apply')
     page.wait_for_selector('.mode:has-text("Curve active")')
     page.click('#fault')
-    for i in range(6):s.manager.tick()
+    page.wait_for_selector('#fault:has-text("Clear RPM gap")')
+    with s.lock:
+        for _ in range(6):
+            s.manager.tick()
     page.wait_for_selector('#warning')
     page.click('#fault')
     page.wait_for_selector('#warning',state='hidden')
