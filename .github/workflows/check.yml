@@ -20,11 +20,17 @@ jobs:
       - name: Test native window, worker, curves and single EXE
         timeout-minutes: 2
         run: |
+          $env:FANMAN_PREVIEW = "1"
           $dir = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/isolated"
           Copy-Item dist/FanMan.exe $dir
           $p = Start-Process "$dir/FanMan.exe" -WorkingDirectory $dir -ArgumentList '--self-test' -RedirectStandardError "$env:RUNNER_TEMP/err.log" -PassThru -Wait
           Get-Content "$env:RUNNER_TEMP/err.log"
           if ($p.ExitCode -ne 0) { throw "Desktop smoke test failed" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Desktop-previews
+          path: ${{ runner.temp }}/isolated/*.png
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: FanMan-windows-x64

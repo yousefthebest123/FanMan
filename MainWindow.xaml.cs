@@ -123,7 +123,18 @@ public partial class MainWindow : Window
             {
                 Tests.Assert(frame?.Data.Length>10);
                 Tests.Assert(Icon!=null && Nav.Children.Count==8 && history.Count==1);
-                for(int i=0;i<names.Length;i++){Navigate(i);UpdateLayout();Render();}
+                if(Environment.GetEnvironmentVariable("FANMAN_PREVIEW")=="1")
+                {
+                    history.Clear();
+                    using var source=new Cooling(true);
+                    var now=DateTime.Now;
+                    for(int i=180;i>=1;i--)
+                    {
+                        var sample=source.Step(new(i==36?"mismatch":"poll"));
+                        history.Add((now.AddSeconds(-i),new Layout(sample.Data),sample.Data.Select(x=>x.Value??double.NaN).ToArray()));
+                    }
+                }
+                for(int i=0;i<names.Length;i++){Navigate(i);UpdateLayout();Render();Preview(names[i]);}
                 Navigate(3);
                 Channel.SelectedValue="fan0";
                 Source.SelectedValue="cpu";

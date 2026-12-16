@@ -284,7 +284,7 @@ public sealed class Cooling : IDisposable
                 {
                     accepted=false;
                     foreach(var key in pending.Keys)Release(key);
-                    errors.Add("Automatic control requested for the affected selection.");
+                    if(pending.Count>1)errors.Add("Automatic control requested for the affected selection.");
                 }
             }
         }
