@@ -1,0 +1,21 @@
+name: Windows checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+      - run: python -m pip install playwright pyinstaller
+      - run: python -m playwright install chromium
+      - run: python browser_test.py
+      - run: python -m PyInstaller --clean --noconfirm --onedir --name FanMan --add-data "ui:ui" fanman.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FanMan-windows-x64
+          path: dist/FanMan/

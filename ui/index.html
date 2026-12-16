@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FanMan • Cooling console</title>
+<link rel="stylesheet" href="style.css"><script src="app.js" defer></script></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="rotor"><path id="blade" d="M47 44 Q21 18 47 8 Q55 4 65 8 Q73 13 63 20 Q51 29 53 44Z"/>
+<use href="#blade" transform="rotate(60 50 50)"/><use href="#blade" transform="rotate(120 50 50)"/>
+<use href="#blade" transform="rotate(180 50 50)"/><use href="#blade" transform="rotate(240 50 50)"/>
+<use href="#blade" transform="rotate(300 50 50)"/><circle cx="50" cy="50" r="9"/></g>
+</defs></svg>
+<header><div class="wrap bar"><strong><svg viewBox="0 0 100 100"><use href="#rotor"/></svg>FanMan</strong>
+<nav><button class="active" data-tab="overview">Overview</button><button data-tab="studio">Curve studio</button><button data-tab="log">Activity</button></nav>
+<span id="status">Connecting</span><button id="quit">Quit</button></div></header>
+<main class="wrap">
+<div class="row"><div><small id="device">GPU CONTROLLER</small><h1 id="title">Overview</h1></div>
+<div class="tools"><button id="fault" hidden>Simulate RPM gap</button><button id="auto" class="primary">Restore automatic</button></div></div>
+<div id="error" role="alert" hidden></div><div id="warning" role="status" hidden></div>
+<section id="overview">
+<div id="cards"></div>
+<div class="grid"><article class="plot">
+<div class="row"><h2>History</h2><div class="tools"><select id="metric" aria-label="Chart metric"><option value="thermal">Heat &amp; duty</option><option value="rpm">Fan RPM</option></select><select id="range" aria-label="History range"><option value="60">1 minute</option><option selected value="180">3 minutes</option><option value="300">5 minutes</option></select></div></div>
+<div id="legend"></div>
+<canvas id="history" aria-label="Recent temperature and fan percentages"></canvas>
+<div class="row bottom"><span id="peak"></span><button class="download">↓ Export CSV</button></div>
+</article>
+<article class="side"><div class="row"><h2>Fan policy</h2><b class="chip mode"></b></div>
+<div id="policy"></div><canvas id="preview" aria-label="Fan curve preview"></canvas>
+<button id="edit" class="primary">Open curve studio ↗︎</button>
+</article></div>
+</section>
+<section id="studio" hidden><div class="grid"><article>
+<div class="row"><h2>Temperature curve</h2><select id="preset" aria-label="Curve preset"><option>Balanced</option><option>Quiet</option><option>Performance</option><option>Custom</option></select></div>
+<p>Drag the points or adjust the percentages below. The dashed line shows the minimum speed.</p>
+<canvas id="curve" aria-label="Editable fan curve"></canvas>
+<div id="points"></div>
+</article><article class="side"><div class="row"><h2>Response</h2><b class="chip mode"></b></div>
+<div id="settings"></div>
+<p id="constraints"></p>
+<button id="save">Save profile to file</button><button id="load">Import profile</button><input type="file" accept=".json" id="file" hidden>
+<button id="apply" class="primary">Apply curve</button>
+</article></div></section>
+<section id="log" hidden><article><div class="row"><h2>Session events</h2><button class="download">↓ Export CSV</button></div><p>Up to 100 events. CSV includes the last 1,800 telemetry samples.</p><div id="events"></div></article></section>
+<footer><span id="note"></span><span>FanManager &nbsp; / &nbsp; v0.1.0</span></footer>
+</main>
+<dialog><h2>Enable GPU fan control?</h2><p>Close other fan controllers first. This changes the driver policy for every fan on this GPU. Keep this session open and watch temperatures. A driver or system failure may prevent automatic recovery.</p><p id="summary"></p><form method="dialog"><button>Cancel</button><button value="yes" class="primary">Enable control</button></form></dialog>
+</body></html>
