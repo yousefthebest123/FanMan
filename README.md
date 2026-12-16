@@ -2,7 +2,7 @@
 
 FanMan (FanManager) is an open-source GPU fan controller for Windows with a local browser dashboard.
 
-**[Download FanMan.exe for Windows x64](https://github.com/yousefthebest123/FanMan/releases/download/v0.1.1/FanMan.exe)** · [Release notes and source code](https://github.com/yousefthebest123/FanMan/releases/tag/v0.1.1) · GPLv3
+**[Download FanMan.exe for Windows x64](https://github.com/yousefthebest123/FanMan/releases/download/v0.1.2/FanMan.exe)** · [Release notes and source code](https://github.com/yousefthebest123/FanMan/releases/tag/v0.1.2) · GPLv3
 
 ## Getting started
 
@@ -15,7 +15,7 @@ FanMan (FanManager) is an open-source GPU fan controller for Windows with a loca
 
 ## What works
 
-- Temperature, board power, per-fan percentage and driver-reported RPM where available. A dash means unavailable. RPM is not independently measured. A difference of 800 RPM for five consecutive samples triggers an advisory. Different fan sizes, boosts and driver errors can also explain differences.
+- Temperature, board power, per-fan percentage and driver-reported RPM where available. N/A means unavailable. RPM is not independently measured. A difference of 800 RPM for five consecutive samples triggers an advisory. Different fan sizes, boosts and driver errors can also explain differences.
 - Rolling 1, 3 and 5 minute temperature, percentage and RPM charts, recent events and CSV export of up to 1,800 samples. Demo starts with three minutes of generated readings.
 - Six-point interpolation with immediate increases, delayed decreases of up to three percentage points per tick and additive per-fan boosts. The stored curve is a request. Actual targets respect the driver minimum, a 35% floor and a rising minimum of 2 × temperature in °C minus 60, capped at 100%.
 - Only NVIDIA GPUs whose installed [NVML driver](https://docs.nvidia.com/deploy/nvml-api/) exposes compatible fan APIs can use live control. Even if the controls appear, the driver can reject writes. Missing limits, unsupported max speed or missing control entry points result in monitoring only. No motherboard, CPU, pump, AMD or Intel fan control in this build.

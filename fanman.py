@@ -109,7 +109,7 @@ def main():
             choice = dialog(None, 'Open live NVIDIA monitoring?\n\n'
                             'Yes    Monitor your GPU (fan control starts off)\n'
                             'No      Try the simulator without touching hardware\n'
-                            'Cancel    Exit', 'FanMan v0.1.1', 0x23)
+                            'Cancel    Exit', 'FanMan v0.1.2', 0x23)
             if choice not in (6, 7):
                 return 0
             args.demo = choice == 7

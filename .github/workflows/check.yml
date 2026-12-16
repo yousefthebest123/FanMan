@@ -10,6 +10,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Check project text
+        run: python -c "import subprocess, pathlib, sys; files = subprocess.check_output(['git','ls-files','-z']).decode().split(chr(0)); bad = [p for p in files if p and chr(8212).encode() in pathlib.Path(p).read_bytes()]; print(bad); sys.exit(bool(bad))"
       - run: python -m unittest -v
       - run: python -m pip install playwright pyinstaller
       - run: python -m playwright install chromium
@@ -24,7 +26,7 @@ jobs:
           if-no-files-found: error
   release:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release FanMan v0.1.1'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release FanMan v0.1.2'
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -36,12 +38,15 @@ jobs:
         with:
           name: FanMan-windows-x64
           path: dist
-      - name: Publish and verify v0.1.1
+      - name: Publish and verify v0.1.2
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create v0.1.1 dist/FanMan.exe --target "$GITHUB_SHA" --title "FanMan v0.1.1 — Standalone Windows preview" --notes-file RELEASE.md --latest
-          gh release download v0.1.1 --pattern FanMan.exe --dir verified
+          gh release create v0.1.2 dist/FanMan.exe --target "$GITHUB_SHA" --title "FanMan v0.1.2" --notes-file RELEASE.md --latest
+          gh release download v0.1.2 --pattern FanMan.exe --dir verified
           cmp dist/FanMan.exe verified/FanMan.exe
-          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v0.1.1" --jq '.tag_name=="v0.1.1" and (.draft==false) and (.assets[0].name=="FanMan.exe") and (.zipball_url!=null)' | grep -qx true
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v0.1.2" --jq '.name=="FanMan v0.1.2" and .tag_name=="v0.1.2" and (.draft==false) and (.assets[0].name=="FanMan.exe") and (.zipball_url!=null)' | grep -qx true
+          gh release delete v0.1.1 --yes
+          gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select(.tag_name=="v0.1.1")] | length' | grep -qx 0
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name' | grep -qx v0.1.2

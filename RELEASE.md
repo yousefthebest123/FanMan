@@ -2,7 +2,13 @@
 
 Download **FanMan.exe** under Assets and double-click it. Everything is included. Choose **Yes** for live NVIDIA monitoring or **No** to try the simulator. Keep the console window open while using the dashboard. Select **Quit** in the dashboard to exit.
 
-## Changes in v0.1.1
+## Changes in v0.1.2
+
+- Simplified the release title.
+- Missing sensor readings now display **N/A**.
+- Added a formatting check to the Windows build.
+
+## Included from v0.1.1
 
 - Bundled Python, the dashboard and the recovery helper into one portable executable.
 - Added a Windows startup prompt for live monitoring and demo mode. Fan control stays off until you apply and confirm a curve.

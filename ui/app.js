@@ -132,19 +132,19 @@ function render(){
   $('constraints').textContent='Minimum '+(s.limits?.[0]||35)+'%. Speed rises immediately, reaches 100% at 80°C and returns to driver control at 85°C. Boost adds up to 20 points.';
   const rows=s.history.slice(-Number($('range').value));
   const values=rows.map(r=>r.temp).filter(v=>v!==null);
-  const peak=values.length?Math.max(...values)+'°C':'—';
+  const peak=values.length?Math.max(...values)+'°C':'N/A';
   const rpmMode=$('metric').value==='rpm';
   const legend=rpmMode?[]:['GPU °C'];
   c.fans.forEach((_,i)=>legend.push('Fan '+(i+1)+(rpmMode?' RPM':' %')));
   $('legend').innerHTML=legend.map((v,i)=>
     '<span><i style="background:'+colors[(i+Number(rpmMode))%colors.length]+'"></i>'+v+'</span>').join('');
   const rpms=rows.flatMap(r=>r.fans.map(f=>f[1])).filter(v=>v!=null);
-  const high=rpmMode?(rpms.length?Math.max(...rpms)+' RPM':'—'):peak;
+  const high=rpmMode?(rpms.length?Math.max(...rpms)+' RPM':'N/A'):peak;
   $('peak').textContent='Peak '+high+'   ·   '+rows.length+' samples';
-  const cards=[[c.temp,'°C','Peak '+peak],[c.power,'W','GPU power draw'],...c.fans.map(([duty,rpm],i)=>[rpm,'RPM',(duty??'—')+'% reported'+(s.outputs.length?' · '+s.outputs[i]+'% target':'')])];
+  const cards=[[c.temp,'°C','Peak '+peak],[c.power,'W','GPU power draw'],...c.fans.map(([duty,rpm],i)=>[rpm,'RPM',(duty==null?'N/A':duty+'%')+' reported'+(s.outputs.length?' · '+s.outputs[i]+'% target':'')])];
   all('.card').forEach((el,i)=>{
     const [v,unit,detail]=cards[i];
-    el.querySelector('b').innerHTML=(v===null?'—':v.toLocaleString('en-US'))+' <span>'+unit+'</span>';
+    el.querySelector('b').innerHTML=(v===null?'N/A':v.toLocaleString('en-US'))+' <span>'+unit+'</span>';
     el.querySelector('div').textContent=detail;
     if(i>1){
       const icon=el.querySelector('svg');
