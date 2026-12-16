@@ -102,7 +102,7 @@ public partial class MainWindow : Window
             if(!closing)timer.Start();
             if(AutoCheck.IsChecked==true)await CheckUpdate();
         }
-        catch(Exception ex){if(test){Application.Current.Shutdown(1);return;}Warn(ex.Message);}
+        catch(Exception ex){if(test){Console.Error.WriteLine(ex);Application.Current.Shutdown(1);return;}Warn(ex.Message);}
     }
     void Navigate(int n)
     {
@@ -157,7 +157,7 @@ public partial class MainWindow : Window
             if(old!=null && old.Targets.Count>frame.Targets.Count && cmd.Action=="poll")Log("Active control count decreased. Check channel status.");
             Warn(string.Join(Environment.NewLine,frame.Issues));
             Access.Text=demo?"●  SIMULATION":frame.Admin?"●  Administrator":"●  Read only";
-            Status.Text=$"{frame.Data.Count} sensors    /    {frame.Targets.Count} active controls    /    {now:HH:mm:ss}"+(!frame.Admin&&!demo?"    /    Run as admin to enable control":"");
+            Status.Text=$"{frame.Data.Length} sensors    /    {frame.Targets.Count} active controls    /    {now:HH:mm:ss}"+(!frame.Admin&&!demo?"    /    Run as admin to enable control":"");
             if(IsVisible&&WindowState!=WindowState.Minimized)Render();
         }
         catch(Exception ex)
@@ -191,7 +191,7 @@ public partial class MainWindow : Window
         catch(Exception ex)
         {
             restart=null;
-            if(test){Application.Current.Shutdown(1);return;}
+            if(test){Console.Error.WriteLine(ex);Application.Current.Shutdown(1);return;}
             MessageBox.Show("Unable to confirm shutdown. Check cooling. "+ex.Message,"FanMan");
         }
         tray.Dispose();closed=true;
@@ -200,7 +200,7 @@ public partial class MainWindow : Window
             try{Process.Start(new ProcessStartInfo(Environment.ProcessPath!,restart=="admin"?"":restart){UseShellExecute=true,Verb=restart=="admin"?"runas":"open"});}
             catch(Exception ex){MessageBox.Show(ex.Message,"FanMan");}
         }
-        Dispatcher.InvokeAsync(Close);
+        _ = Dispatcher.InvokeAsync(Close);
     }
     void Restart(string args){restart=args;Close();}
     void Elevate(object s,RoutedEventArgs e)=>Restart("admin");

@@ -102,6 +102,7 @@ public sealed class Cooling : IDisposable
         catch(Exception e){errors.Add(hw.Name+" scan: "+e.Message);}
         foreach(var child in hw.SubHardware)Scan(child);
     }
+    internal Output? TestOutput;
     void Simulate()
     {
         double t=++tick/9.0;
@@ -115,8 +116,8 @@ public sealed class Cooling : IDisposable
             string id="fan"+i, device=i<2?"Graphics":"Mainboard";
             string name=i<2?"GPU fan "+(i+1):i==2?"CPU fan":i==3?"Pump":"System fan "+(i-3);
             var speed=simulated.GetValueOrDefault(id, i==3?100:52+(int)(10*Math.Sin(t+i*.3)));
-            if(i!=3)outputs[id]=new Output(v=>simulated[id]=v,()=>simulated.Remove(id),40,i<2?"gpu":null);
-            Add(new(id,device,name,"%",speed,i!=3));
+            if(i!=3)outputs[id]=TestOutput??new Output(v=>simulated[id]=v,()=>simulated.Remove(id),40,i<2?"gpu":null);
+            Add(new(id,device,name,"%",speed,i!=3 && !denied.Contains(id)));
             Add(new(id+"/rpm",device,name,"RPM",speed*(i<2?32:23)+12*Math.Sin(t)));
         }
     }

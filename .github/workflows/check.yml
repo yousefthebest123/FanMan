@@ -7,7 +7,11 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Select .NET SDK
+        id: sdk
+        run: if (dotnet --list-sdks | Select-String "^10[.]") { "installed=yes" >> $env:GITHUB_OUTPUT }
       - uses: actions/setup-dotnet@v4
+        if: steps.sdk.outputs.installed != 'yes'
         with:
           dotnet-version: '10.0.x'
       - name: Check project text

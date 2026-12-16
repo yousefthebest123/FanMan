@@ -18,5 +18,14 @@ static class Tests
         Assert(c.Step(new("apply","fan1",rule)).Targets.Count==2);
         Assert(c.Step(new("reset","fan1")).Targets.Count==1);
         Assert(c.Step(new("all")).Targets.Count==0);
+        int resets=0;
+        c.TestOutput=new Output(_=>throw new Exception("NVIDIA denied access (4)"),()=>resets++,35);
+        var result=c.Step(new("apply","fan0",rule));
+        Assert(result.Targets.Count==0 && resets==0 && result.Issues.Single().Contains("denied"));
+        Assert(!c.Step(new("poll")).Data.Single(x=>x.Id=="fan0").Writable);
+        c.TestOutput=new Output(_=>{},()=>resets++,35);
+        Assert(c.Step(new("apply","fan2",rule)).Targets.Count==1);
+        c.TestOutput=new Output(_=>throw new Exception("driver failure"),()=>resets++,35);
+        Assert(c.Step(new("apply","fan2",rule)).Targets.Count==0 && resets==1);
     }
 }
