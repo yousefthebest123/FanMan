@@ -5,7 +5,7 @@ namespace FanMan;
 
 static class Program
 {
-    public const string Version="0.3.0";
+    public const string Version="0.4.0";
     public const string Releases="https://github.com/yousefthebest123/FanMan/releases";
     public static bool Newer(string tag)=>System.Version.TryParse(tag.TrimStart('v'),out var v) && v>System.Version.Parse(Version);
     public static async Task<string> Check()

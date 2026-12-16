@@ -109,7 +109,7 @@ public partial class MainWindow
             var stack=new StackPanel();
             var p=item.Rule;
             stack.Children.Add(new TextBlock{Text=Label(id),Foreground=Mint,FontWeight=FontWeights.SemiBold});
-            stack.Children.Add(new TextBlock{Text=Label(p.Source)+(p.Second==""?"":" + "+Label(p.Second))+"   •   "+string.Join(" / ",p.Points)+"%"});
+            stack.Children.Add(new TextBlock{Text=Label(p.Source)+(p.Second==""?"":" + "+Label(p.Second))+"   •   "+p.Describe()});
             stack.Children.Add(new TextBlock{Foreground=Brushes.LightSteelBlue,Text=$"{p.Delay}s delay   •   {p.Band}°C hysteresis   •   "+(p.Rpm==""?"Unpaired":Label(p.Rpm))});
             line.Children.Add(stack);StagedRows.Children.Add(line);
         }

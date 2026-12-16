@@ -84,7 +84,7 @@
      <TextBlock x:Name="Access" Foreground="{StaticResource Mint}" Margin="5,6"/>
      <Button x:Name="Admin" Content="Run as admin" Click="Elevate"/>
      <Button Content="Minimize to tray" Click="ToTray"/>
-     <TextBlock Text="FanManager  /  v0.3.0" Style="{StaticResource Muted}"/>
+     <TextBlock Text="FanManager  /  v0.4.0" Style="{StaticResource Muted}"/>
     </StackPanel>
     <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Nav"/></ScrollViewer>
    </DockPanel>
@@ -141,20 +141,51 @@
      <StackPanel>
       <Border Style="{StaticResource Panel}">
        <StackPanel>
-        <TextBlock Text="Control channel · choose a header, then give it a local name below" Style="{StaticResource Muted}"/>
-        <ComboBox x:Name="Channel" DisplayMemberPath="Label" SelectedValuePath="Id"/>
-        <DockPanel><Button Content="Save name" DockPanel.Dock="Right" Click="Rename"/><TextBox x:Name="Alias" ToolTip="Local channel name" MaxLength="36" Margin="0,3,8,3"/></DockPanel>
+        <DockPanel>
+         <Button DockPanel.Dock="Right" Content="Restore channel" Click="ResetOne"/>
+         <Button DockPanel.Dock="Right" Content="Apply to channel" x:Name="ApplyButton" Click="Apply" Style="{StaticResource Primary}"/>
+         <ComboBox x:Name="Channel" DisplayMemberPath="Label" SelectedValuePath="Id" Margin="0,3,10,3" ToolTip="Fan control channel"/>
+        </DockPanel>
+        <TextBlock x:Name="PolicyInfo" Foreground="{StaticResource Mint}" Margin="0,6,0,12"/>
+        <DockPanel>
+         <Button x:Name="CurveTab" DockPanel.Dock="Left" Content="Custom curve" Click="CurveMode"/>
+         <Button x:Name="FixedTab" DockPanel.Dock="Left" Content="Fixed %" Click="FixedMode"/>
+         <Button Content="Save name" DockPanel.Dock="Right" Click="Rename"/>
+         <TextBox x:Name="Alias" ToolTip="Local channel name" MaxLength="36" Margin="12,3,8,3"/>
+        </DockPanel>
+        <Border x:Name="FixedBox" Visibility="Collapsed" Background="#0D1726" Padding="16" CornerRadius="10" Margin="0,12,8,6">
+         <StackPanel>
+          <TextBlock Text="Requested fan speed" Style="{StaticResource Title}"/>
+          <DockPanel>
+           <TextBlock DockPanel.Dock="Right" Text="%" Foreground="{StaticResource Mint}" FontSize="22" Margin="6,0,0,0"/>
+           <TextBox x:Name="FixedNumber" DockPanel.Dock="Right" FontSize="25" FontWeight="SemiBold" Foreground="{StaticResource Mint}" Text="65" TextAlignment="Center" MaxLength="3" Width="84" ToolTip="Enter an integer from 35 to 100"/>
+           <TextBlock Text="35%" Margin="0,0,10,0" DockPanel.Dock="Left"/>
+           <TextBlock Text="100%" Margin="10,0,24,0" DockPanel.Dock="Right"/>
+           <Slider x:Name="FixedSlider" Minimum="35" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" SmallChange="1" LargeChange="5" Value="65" VerticalAlignment="Center" AutoToolTipPlacement="TopLeft"/>
+          </DockPanel>
+          <WrapPanel Margin="0,8,0,0"><Button Click="Quick" Content="40%"/><Button Click="Quick" Content="50%"/><Button Click="Quick" Content="65%"/><Button Click="Quick" Content="75%"/><Button Click="Quick" Content="85%"/><Button Click="Quick" Content="100%"/></WrapPanel>
+         </StackPanel>
+        </Border>
+        <StackPanel x:Name="CurveBox">
+         <WrapPanel Margin="0,6,0,4">
+          <Button Click="Preset" Content="Quiet"/><Button Click="Preset" Content="Balanced"/><Button Click="Preset" Content="Performance"/><Button Click="Preset" Content="Full speed"/>
+          <Button Click="AddKnot" Content="+ Point" x:Name="Plus"/><Button Click="RemoveKnot" Content="Remove selected" x:Name="Minus"/>
+         </WrapPanel>
+         <Canvas x:Name="Curve" Background="Transparent" Height="170" Cursor="Hand" ClipToBounds="True"/>
+         <Grid Margin="0,3,0,0">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <StackPanel><TextBlock Text="°C" Height="34" Padding="0,7"/><TextBlock Text="%" Height="34" Padding="0,7"/></StackPanel>
+          <UniformGrid Grid.Column="1" Rows="1" x:Name="Points"/>
+         </Grid>
+        </StackPanel>
+        <TextBlock x:Name="EditorNote" Style="{StaticResource Muted}"/>
         <UniformGrid Columns="3">
          <StackPanel><TextBlock Text="Temperature source" Style="{StaticResource Muted}"/><ComboBox x:Name="Source" DisplayMemberPath="Label" SelectedValuePath="Id"/></StackPanel>
          <StackPanel><TextBlock Text="Second source • take hotter" Style="{StaticResource Muted}"/><ComboBox x:Name="Second" DisplayMemberPath="Label" SelectedValuePath="Id"/></StackPanel>
          <StackPanel><TextBlock Text="Stall detection" Style="{StaticResource Muted}"/><ComboBox x:Name="Tach" DisplayMemberPath="Label" SelectedValuePath="Id"/></StackPanel>
         </UniformGrid>
-        <WrapPanel><Button Click="Preset" Content="Quiet"/><Button Click="Preset" Content="Balanced"/><Button Click="Preset" Content="Performance"/><Button Click="Preset" Content="Full speed"/><TextBlock Text="Cooldown (s)" Margin="16,0,8,0"/><TextBox x:Name="Delay" Width="46" Text="4"/><TextBlock Text="Hysteresis (°C)" Margin="12,0,6,0"/><TextBox x:Name="Band" Width="44" Text="2" ToolTip="Hold speed on small temperature drops, 0 to 8 degrees"/></WrapPanel>
-        <Canvas x:Name="Curve" Background="Transparent" Height="175" Cursor="Hand" ClipToBounds="True"/>
-        <UniformGrid Columns="6" x:Name="Points"/>
-        <TextBlock Style="{StaticResource Muted}" Text="Drag a point or enter percentages. Higher driver limits and thermal minimums take priority. Never select a pump header."/>
-        <WrapPanel><Button x:Name="ApplyButton" Style="{StaticResource Primary}" Click="Apply" Content="Apply to channel"/><Button Click="ResetOne" Content="Restore channel"/><Button Click="StageOne" Content="Stage for profile"/><Button Click="StageMany" Content="Copy to fans..."/><Button Click="Save" Content="Export curve"/><Button Click="LoadProfile" Content="Import curve"/></WrapPanel>
-        <TextBlock x:Name="PolicyInfo" Foreground="{StaticResource Mint}" Margin="0,8,0,0"/>
+        <WrapPanel><TextBlock Text="Cooldown (s)" Margin="0,0,8,0"/><TextBox x:Name="Delay" Width="46" Text="4"/><TextBlock Text="Hysteresis (°C)" Margin="12,0,6,0"/><TextBox x:Name="Band" Width="44" Text="2" ToolTip="Hold speed on small temperature drops, 0 to 8 degrees"/></WrapPanel>
+        <WrapPanel Margin="0,8,0,0"><Button Click="StageOne" Content="Stage for profile"/><Button Click="StageMany" Content="Copy to fans..."/><Button Click="Save" Content="Export curve"/><Button Click="LoadProfile" Content="Import curve"/></WrapPanel>
        </StackPanel>
       </Border>
       <Border Style="{StaticResource Panel}"><StackPanel>
@@ -172,7 +203,7 @@
      </StackPanel>
      <StackPanel>
       <Border Style="{StaticResource Panel}"><StackPanel>
-       <TextBlock Text="FanMan 0.3.0" Style="{StaticResource Title}"/>
+       <TextBlock Text="FanMan 0.4.0" Style="{StaticResource Title}"/>
        <TextBlock x:Name="UpdateInfo" Style="{StaticResource Muted}" Text="Check GitHub for a newer release."/>
        <WrapPanel><Button Content="Check for updates" Click="Update" Style="{StaticResource Primary}"/><Button Content="Open releases" Click="OpenReleases"/></WrapPanel>
        <CheckBox x:Name="AutoCheck" Foreground="White" Margin="0,12" Content="Check for updates at startup" Click="Preference"/>

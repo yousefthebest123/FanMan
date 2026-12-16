@@ -12,23 +12,44 @@ using LibreHardwareMonitor.Hardware;
 namespace FanMan;
 
 public record Reading(string Id, string Device, string Name, string Unit, double? Value, bool Writable=false);
-public record Policy(string Source, int[] Points, int Delay, string Rpm="", string Second="", int Band=0)
+public record Policy(string Source, int[] Points, int Delay, string Rpm="", string Second="", int Band=0,
+    int[]? Temperatures=null, int? FixedPercent=null)
 {
+    static readonly int[] DefaultTemperatures=[30,40,50,60,70,80];
+    public int[] Knots() => Temperatures ?? DefaultTemperatures;
+    public string Describe() => FixedPercent is int fixedSpeed
+        ? $"Fixed {fixedSpeed}%"
+        : string.Join("   ",Knots().Zip(Points,(t,s)=>$"{t}°/{s}%"));
+
     public void Validate()
     {
-        if (Points is not {Length:6} || Points.Any(x=>x<35 || x>100) ||
-            !Points.SequenceEqual(Points.Order()) || Points[5]!=100 || Delay<0 || Delay>60 ||
-            string.IsNullOrEmpty(Source) || Rpm==null || Second==null || Band is <0 or >8) throw new Exception("Use six rising speeds from 35 to 100%, ending at 100%.");
+        if (Delay is <0 or >60 || Band is <0 or >8 || string.IsNullOrEmpty(Source) ||
+            Rpm==null || Second==null)throw new Exception("Check sensor selections, cooldown (0 to 60 s) and hysteresis (0 to 8°C).");
+        if(FixedPercent is <35 or >100)throw new Exception("Enter a fixed speed from 35 to 100%.");
+        var t=Knots();
+        if(Points==null||Points.Length!=t.Length||t.Length is <2 or >12)
+            throw new Exception("A curve needs 2 to 12 temperature and speed pairs.");
+        if(t[0]<20 || t[^1]!=80 || t.Skip(1).Where((x,i)=>x<=t[i]).Any())
+            throw new Exception("Temperatures must increase from left to right within 20 to 80°C.");
+        if(Points[0]<35 || Points[^1]!=100 || !Points.SequenceEqual(Points.Order()))
+            throw new Exception("Speeds must stay level or rise from 35 to 100%. The last point is 80°C at 100%.");
     }
-    public int Target(double t)
+    public double Request(double temp)
     {
-        var x=Math.Clamp((t-30)/10,0,5);
-        int i=Math.Min((int)x,4);
-        return (int)Math.Ceiling(Math.Clamp(Math.Max(2*t-60,Points[i]+(Points[i+1]-Points[i])*(x-i)),35,100));
+        if(FixedPercent is int value)return value;
+        var t=Knots();
+        if(temp<=t[0])return Points[0];
+        for(int i=1;i<t.Length;i++)
+        {
+            if(temp<=t[i])
+                return Points[i-1]+(Points[i]-Points[i-1])*(temp-t[i-1])/(t[i]-t[i-1]);
+        }
+        return 100;
     }
+    public int Target(double t) => (int)Math.Ceiling(Math.Clamp(Math.Max(2*t-60,Request(t)),35,100));
 }
 public record Command(string Action,string Id="",Policy? Rule=null,Dictionary<string,Policy>? Group=null);
-public record Frame(Reading[] Data,Dictionary<string,int> Targets,string[] Issues,bool Admin,bool Demo, ProbeReport? Probe=null, bool Accepted=false);
+public record Frame(Reading[] Data,Dictionary<string,int> Targets,string[] Issues,bool Admin,bool Demo, ProbeReport? Probe=null, bool Accepted=false, Dictionary<string,string>? Limits=null,Dictionary<string,int>? Floors=null);
 public record Output(Action<int> Set, Action Reset, int Floor, string? Guard=null);
 public class Loop(Policy rule)
 {
@@ -248,6 +269,7 @@ public sealed class Cooling : IDisposable
             }
             catch(Exception e){errors.Add(e.Message);pending=null;}
         }
+        var limits=new Dictionary<string,string>();
         foreach(var (id,loop) in rules.ToArray())
         {
             try
@@ -263,7 +285,15 @@ public sealed class Cooling : IDisposable
                     loop.Zeros=tach.Value<=0?loop.Zeros+1:0;
                     if(loop.Zeros>=5)throw new Exception("Possible stall.");
                 }
-                int speed=loop.Next(Math.Max(output.Floor,loop.Demand(temp)),now);
+                var demand=loop.Demand(temp);
+                int speed=loop.Next(Math.Max(output.Floor,demand),now);
+                int requested=(int)Math.Ceiling(loop.Rule.Request(temp));
+                if(speed>requested)
+                {
+                    limits[id]=speed>Math.Max(output.Floor,demand) ? "Cooldown / gradual slowdown" :
+                        output.Floor>demand ? "Channel minimum" :
+                        demand>loop.Rule.Target(temp) ? "Hysteresis" : $"Thermal minimum at {temp:F1}°C";
+                }
                 if(loop.Speed==speed)continue;
                 if(id.StartsWith("/"))owned.Add(id); // LHM callbacks can throw after modifying a controller.
                 try {output.Set(speed);}
@@ -289,7 +319,7 @@ public sealed class Cooling : IDisposable
             }
         }
         return new(rows.Values.ToArray(),rules.ToDictionary(k=>k.Key,k=>k.Value.Speed),
-            errors.Distinct().ToArray(),admin,demo,report,accepted);
+            errors.Distinct().ToArray(),admin,demo,report,accepted,limits,outputs.ToDictionary(x=>x.Key,x=>x.Value.Floor));
     }
     public void Dispose()
     {

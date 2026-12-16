@@ -9,6 +9,7 @@ static class Tests
         Assert(rule.Target(45)==50 && rule.Target(80)==100);
         var l=new Loop(rule){Speed=90};
         Assert(l.Next(50,0)==90 && l.Next(50,5000)==87 && l.Next(100,5100)==100);
+        EditorChecks(rule);
         Advanced(rule);
         using var c=new Cooling(true);
         Assert(c.Step(new("poll")).Data.Count(x=>x.Unit=="RPM")==10);
@@ -81,5 +82,34 @@ static class Tests
         var legacy=JsonSerializer.Deserialize<Policy>("""{"Source":"cpu","Points":[40,45,55,68,82,100],"Delay":4,"Rpm":""}""")!;
         legacy.Validate();
         Assert(legacy.Second=="" && legacy.Band==0);
+    }
+
+    static void EditorChecks(Policy rule)
+    {
+        var flat=rule with {FixedPercent=67};
+        flat.Validate();
+        Assert(flat.Target(35)==67&&flat.Target(65)==70&&flat.Target(80)==100);
+        var curve=rule with {Points=[40,55,85,100],Temperatures=[25,45,65,80]};
+        curve.Validate();
+        Assert(curve.Target(10)==40&&curve.Target(45)==55&&curve.Target(55)==70);
+        Assert(curve.Target(82)==100);
+        foreach(var bad in new[]{flat with{FixedPercent=34},flat with{FixedPercent=101},
+            curve with{Temperatures=[25,45,45,80]},curve with{Temperatures=[25,45,65,78]},
+            curve with{Points=[40,60,100]},curve with{Points=[50,49,78,100]}})
+        {
+            bool rejected=false;
+            try{bad.Validate();}catch{rejected=true;}
+            Assert(rejected);
+        }
+        using var sim=new Cooling(true);
+        var group=new Dictionary<string,Policy>{{"fan0",flat with{FixedPercent=93}},{"fan1",curve}};
+        var state=sim.Step(new("group",Group:group));
+        Assert(state.Accepted&&state.Targets["fan0"]==93&&state.Targets.Count==2);
+        sim.Step(new("all"));
+        sim.TestOutput=new Output(_=>{},()=>{},96);
+        var high=sim.Step(new("apply","fan4",flat));
+        Assert(high.Targets["fan4"]==96&&high.Limits!["fan4"]=="Channel minimum");
+        var restored=JsonSerializer.Deserialize<Dictionary<string,Policy>>(JsonSerializer.Serialize(group))!;
+        Assert(restored["fan0"].FixedPercent==93&&restored["fan1"].Knots()[1]==45);
     }
 }

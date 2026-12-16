@@ -19,7 +19,7 @@ public partial class MainWindow : Window
     readonly string[] names={"Overview","Fans","Heat","Curves","Activity","Settings","Fan Lab","Profiles"};
     readonly string[] icons={"\uE80F","\uE9D9","\uE9CA","\uE9D2","\uE9D5","\uE713","\uE9F9","\uE8B7"};
     readonly DispatcherTimer timer=new();
-    readonly TextBox[] fields=new TextBox[6];
+
     // Keep one schema per sensor layout. Samples retain numbers only.
     sealed class Layout(Reading[] data)
     {
@@ -80,21 +80,7 @@ public partial class MainWindow : Window
             var b=new Button{Tag=i,Content=row,HorizontalContentAlignment=HorizontalAlignment.Left,Padding=new Thickness(13,10,12,10)};
             b.Click+=(_,_)=>Navigate(index);Nav.Children.Add(b);
         }
-        for(int i=0;i<6;i++)
-        {
-            var p=new StackPanel{Margin=new Thickness(4)};
-            p.Children.Add(new TextBlock{Text=(30+i*10)+"°C",HorizontalAlignment=HorizontalAlignment.Center});
-            var box=fields[i]=new TextBox{Text=balanced[i].ToString(),IsReadOnly=i==5,TextAlignment=TextAlignment.Center};
-            p.Children.Add(box);Points.Children.Add(p);
-        }
-        foreach(var field in fields)field.TextChanged+=(_,_)=>DrawCurve();
-        Curve.MouseLeftButtonDown+=(_,e)=>{
-            drag=Math.Clamp((int)Math.Round(e.GetPosition(Curve).X*6/Math.Max(1,Curve.ActualWidth)-.5),0,5);
-            Curve.CaptureMouse();MovePoint(e);
-        };
-        Curve.MouseMove+=(_,e)=>{if(drag>=0)MovePoint(e);};
-        Curve.MouseLeftButtonUp+=(_,_)=>{drag=-1;Curve.ReleaseMouseCapture();};
-        Curve.LostMouseCapture+=(_,_)=>drag=-1;
+        SetupEditor();
         Channel.SelectionChanged+=(_,_)=>Choose();
         HeatSelect.SelectionChanged+=(_,_)=>DrawGraphs();
         SizeChanged+=(_,_)=>Dispatcher.InvokeAsync(()=>{DrawGraphs();DrawCurve();},DispatcherPriority.Background);
@@ -151,6 +137,24 @@ public partial class MainWindow : Window
                 Navigate(3);
                 Channel.SelectedValue="fan0";
                 Source.SelectedValue="cpu";
+                FixedMode(this,new RoutedEventArgs());
+                FixedSlider.Value=73;
+                Tests.Assert(FixedNumber.Text=="73");
+                FixedNumber.Text="67";
+                Tests.Assert(FixedSlider.Value==67 && Draft().FixedPercent==67);
+                Preview("Fixed");
+                await Poll(new("apply","fan0",Draft()));
+                Tests.Assert(frame!.Accepted && frame.Targets["fan0"]>=67);
+                await Poll(new("all"));
+                CurveMode(this,new RoutedEventArgs());
+                AddKnot(this,new RoutedEventArgs());
+                Tests.Assert(Draft().Points.Length==7);
+                RemoveKnot(this,new RoutedEventArgs());
+                Tests.Assert(Draft().Points.Length==6);
+                SetPoints([40,48,62,89,100],[24,42,56,71,80]);
+                Tests.Assert(Draft().Knots()[2]==56);
+                Preview("Custom");
+                SetPoints(balanced);
                 Tach.SelectedValue="fan0/rpm";
                 Tests.Assert(Draft().Source=="cpu" && Draft().Rpm=="fan0/rpm");
                 Second.SelectedValue="gpu";
@@ -339,7 +343,21 @@ public partial class MainWindow : Window
                 stack.Children.Add(ribbon);stack.Children.Add(note);
                 if(interactive)
                 {
-                    card.Cursor=Cursors.Hand;card.MouseLeftButtonUp+=(_,_)=>{Navigate(3);Channel.SelectedValue=r.Id;};
+                    void Edit(bool manual)
+                    {
+                        Navigate(3);Channel.SelectedValue=r.Id;
+                        if(Selected(Channel)==r.Id)Mode(manual);
+                    }
+                    var buttons=new StackPanel{Orientation=Orientation.Horizontal};
+                    foreach(bool manual in new[]{false,true})
+                    {
+                        var b=new Button{Content=manual?"Fixed %":"Curve",Padding=new Thickness(12,6,12,6)};
+                        b.Click+=(_,_)=>Edit(manual);
+                        buttons.Children.Add(b);
+                    }
+                    stack.Children.Add(buttons);
+                    card.Cursor=Cursors.Hand;
+                    card.MouseLeftButtonUp+=(_,_)=>{Navigate(3);Channel.SelectedValue=r.Id;};
                 }
                 if(!interactive && r.Unit=="RPM" && panel!=LabStats)
                 {
@@ -419,8 +437,7 @@ public partial class MainWindow : Window
                 Options(Channel,controls.Select(Item));
                 var selected=controls.FirstOrDefault(x=>x.Id==Selected(Channel));
                 ApplyButton.IsEnabled=selected?.Writable==true;
-                PolicyInfo.Text=selected==null?"No control channels detected.":!selected.Writable?"Read only. Check permissions or hardware support.":
-                    frame.Targets.TryGetValue(selected.Id,out var speed)?"Active target "+speed+"%  •  "+selected.Id:"No curve applied  •  "+selected.Id;
+                ShowTarget(selected);
                 break;
             case 4:Cards(Power,rows.Where(r=>r.Unit=="W"||r.Unit=="load"));break;
         }
@@ -441,19 +458,18 @@ public partial class MainWindow : Window
         }
         if(frame!=null)Dispatcher.InvokeAsync(Render);
     }
-    void SetPoints(int[] points){for(int i=0;i<6;i++)fields[i].Text=points[i].ToString();}
     void Preset(object s,RoutedEventArgs e)=>SetPoints(((Button)s).Content.ToString() switch{
         "Quiet"=>[35,35,45,60,80,100],"Performance"=>[50,60,70,82,94,100],"Full speed"=>[100,100,100,100,100,100],_=>balanced});
     void Fill(Policy p)
     {
-        p.Validate();SetPoints(p.Points);Delay.Text=p.Delay.ToString();
+        p.Validate();SetPoints(p.Points,p.Knots(),p.FixedPercent);Delay.Text=p.Delay.ToString();
         Source.SelectedValue=p.Source;Tach.SelectedValue=p.Rpm;Second.SelectedValue=p.Second;Band.Text=p.Band.ToString();
         if(Source.SelectedIndex<0 || Tach.SelectedIndex<0 || Second.SelectedIndex<0)Warn("Check sensor choices. This curve refers to missing sensors.");
     }
     Policy Draft()
     {
         if(Source.SelectedIndex<0||Second.SelectedIndex<0||Tach.SelectedIndex<0)throw new Exception("Review the temperature and RPM choices.");
-        var p=new Policy(Selected(Source),fields.Select(x=>int.Parse(x.Text)).ToArray(),int.Parse(Delay.Text),Selected(Tach),Selected(Second),int.Parse(Band.Text));
+        var p=EditorPolicy() with {Source=Selected(Source),Delay=int.Parse(Delay.Text),Rpm=Selected(Tach),Second=Selected(Second),Band=int.Parse(Band.Text)};
         p.Validate();return p;
     }
     async void Apply(object s,RoutedEventArgs e)
@@ -462,7 +478,7 @@ public partial class MainWindow : Window
         {
             var id=Selected(Channel);
             var p=Draft();
-            if(!demo && MessageBox.Show($"Enable manual control for {Channel.Text}?\nSources: {Source.Text} / {Second.Text}\nSpeeds: {string.Join(", ",p.Points)}%\n\nClose competing controllers. Confirm this is a fan, never a pump. Verify actual RPM and temperatures after applying.",
+            if(!demo && MessageBox.Show($"Enable manual control for {Channel.Text}?\nSources: {Source.Text} / {Second.Text}\nRequest: {p.Describe()}\n\nClose competing controllers. Confirm this is a fan, never a pump. Verify actual RPM and temperatures after applying.",
                 "FanMan",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
             await Poll(new("apply",id,p));
         }catch(Exception ex){MessageBox.Show(ex.Message,"Check curve");}
@@ -521,29 +537,6 @@ public partial class MainWindow : Window
             }
             c.Children.Add(series);
         }
-    }
-    void DrawCurve()
-    {
-        if(page!=3||Curve.ActualWidth<50||Curve.ActualHeight<25)return;
-        GridLines(Curve);
-        var line=new Polyline{Stroke=Mint,StrokeThickness=3};
-        Curve.Children.Add(line);
-        for(int i=0;i<6;i++)
-        {
-            int.TryParse(fields[i].Text,out var v);
-            double x=(i+.5)*Curve.ActualWidth/6,y=10+(100-Math.Clamp(v,0,100))*(Curve.ActualHeight-20)/100;
-            line.Points.Add(new Point(x,y));
-            var dot=new Ellipse{Width=14,Height=14,Fill=Mint,Stroke=Brushes.White};
-            Canvas.SetLeft(dot,x-7);Canvas.SetTop(dot,y-7);Curve.Children.Add(dot);
-        }
-    }
-    void MovePoint(MouseEventArgs e)
-    {
-        if(drag<0||drag>=5)return;
-        int lo=35,hi=100;
-        if(drag>0&&int.TryParse(fields[drag-1].Text,out var a))lo=Math.Clamp(a,35,100);
-        if(int.TryParse(fields[drag+1].Text,out var b))hi=Math.Clamp(b,lo,100);
-        fields[drag].Text=Math.Clamp((int)Math.Round(100-100*(e.GetPosition(Curve).Y-10)/(Curve.ActualHeight-20)),lo,hi).ToString();
     }
     async void Export(object s,RoutedEventArgs e)
     {
