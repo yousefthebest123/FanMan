@@ -16,8 +16,8 @@ public record Choice(string Id,string Label);
 public partial class MainWindow : Window
 {
     static readonly Brush Mint=new SolidColorBrush(Color.FromRgb(85,235,205)), Blue=Brushes.DeepSkyBlue, Amber=Brushes.Orange;
-    readonly string[] names={"Overview","Fans","Heat","Curves","Activity","Settings"};
-    readonly string[] icons={"\uE80F","\uE9D9","\uE9CA","\uE9D2","\uE9D5","\uE713"};
+    readonly string[] names={"Overview","Fans","Heat","Curves","Activity","Settings","Fan Lab","Profiles"};
+    readonly string[] icons={"\uE80F","\uE9D9","\uE9CA","\uE9D2","\uE9D5","\uE713","\uE9F9","\uE8B7"};
     readonly DispatcherTimer timer=new();
     readonly TextBox[] fields=new TextBox[6];
     // Keep one schema per sensor layout. Samples retain numbers only.
@@ -54,17 +54,29 @@ public partial class MainWindow : Window
     {
         this.demo=demo; this.test=test;session=new(demo);
         InitializeComponent();
+        try{settings=test?new():Preferences.Read(ConfigPath);}
+        catch{settings=new();Log("Saved settings could not be loaded.");}
+        Fault.Visibility=demo?Visibility.Visible:Visibility.Collapsed;
+        ListScenes();BuildStage();
+        Interval.SelectedIndex=Math.Clamp(settings.Refresh,0,2);
+        FanSearch.TextChanged+=(_,_)=>{if(page==1)Render();};
+        HeatSelect.SelectionChanged+=(_,_)=>{AlertValue.Text=settings.Alerts.GetValueOrDefault(Selected(HeatSelect),80).ToString();};
+        LabPlot.SizeChanged+=(_,_)=>RenderLab();
+        LabSpan.SelectionChanged+=(_,_)=>Dispatcher.InvokeAsync(RenderLab);
+        LeftFan.SelectionChanged+=(_,_)=>Dispatcher.InvokeAsync(RenderLab);
+        RightFan.SelectionChanged+=(_,_)=>Dispatcher.InvokeAsync(RenderLab);
+        ProbeChannel.SelectionChanged+=(_,_)=>Dispatcher.InvokeAsync(RenderLab);
         Title="FanMan"+(demo?"  •  Simulator":"");
         if(demo)Switch.Content="Return to live mode";
         Admin.Visibility=demo||Cooling.Elevated?Visibility.Collapsed:Visibility.Visible;
         AutoCheck.IsChecked=!test&&File.Exists(prefs);
-        for(int i=0;i<names.Length;i++)
+        foreach(int i in new[]{0,1,2,3,6,7,4,5})
         {
             int index=i;
             var row=new StackPanel{Orientation=Orientation.Horizontal};
             row.Children.Add(new TextBlock{Text=icons[i],FontFamily=new FontFamily("Segoe MDL2 Assets"),Margin=new Thickness(0,0,13,0)});
             row.Children.Add(new TextBlock{Text=names[i]});
-            var b=new Button{Content=row,HorizontalContentAlignment=HorizontalAlignment.Left,Padding=new Thickness(13,13,12,13)};
+            var b=new Button{Tag=i,Content=row,HorizontalContentAlignment=HorizontalAlignment.Left,Padding=new Thickness(13,10,12,10)};
             b.Click+=(_,_)=>Navigate(index);Nav.Children.Add(b);
         }
         for(int i=0;i<6;i++)
@@ -86,8 +98,12 @@ public partial class MainWindow : Window
         HeatSelect.SelectionChanged+=(_,_)=>DrawGraphs();
         SizeChanged+=(_,_)=>Dispatcher.InvokeAsync(()=>{DrawGraphs();DrawCurve();},DispatcherPriority.Background);
         timer.Tick+=async (_,_)=>await Poll(new("poll"));
-        Interval.SelectionChanged+=(_,_)=>timer.Interval=TimeSpan.FromSeconds(Interval.SelectedIndex+1);
-        timer.Interval=TimeSpan.FromSeconds(1);
+        Interval.SelectionChanged+=(_,_)=>{
+            settings.Refresh=Interval.SelectedIndex;
+            timer.Interval=TimeSpan.FromSeconds(Interval.SelectedIndex+1);
+            Persist();
+        };
+        timer.Interval=TimeSpan.FromSeconds(Interval.SelectedIndex+1);
         Loaded+=Boot;
         Closing+=CloseWindow;
         Navigate(0);
@@ -106,13 +122,27 @@ public partial class MainWindow : Window
             if(test)
             {
                 Tests.Assert(frame?.Data.Length>10);
-                Tests.Assert(Icon!=null && Nav.Children.Count==6 && history.Count==1);
-                for(int i=0;i<6;i++){Navigate(i);UpdateLayout();Render();}
+                Tests.Assert(Icon!=null && Nav.Children.Count==8 && history.Count==1);
+                for(int i=0;i<names.Length;i++){Navigate(i);UpdateLayout();Render();}
                 Navigate(3);
                 Channel.SelectedValue="fan0";
                 Source.SelectedValue="cpu";
                 Tach.SelectedValue="fan0/rpm";
                 Tests.Assert(Draft().Source=="cpu" && Draft().Rpm=="fan0/rpm");
+                Second.SelectedValue="gpu";
+                Tests.Assert(Draft().Second=="gpu");
+                Replay(this,new RoutedEventArgs());
+                StageOne(this,new RoutedEventArgs());
+                Tests.Assert(staged.Count==1);
+                SaveScene(this,new RoutedEventArgs());
+                Tests.Assert(settings.Scenes.Count==1);
+                await ApplyGroup();
+                Tests.Assert(frame!.Targets.Count==1);
+                await Poll(new("all"));
+                Navigate(6);
+                await Poll(new("probe","fan0"));
+                Tests.Assert(frame.Probe?.Seconds>0);
+                await Poll(new("all"));
                 await Poll(new("apply","fan0",Draft()));
                 Tests.Assert(frame!.Targets.ContainsKey("fan0"));
                 await Poll(new("all"));
@@ -130,10 +160,11 @@ public partial class MainWindow : Window
         for(int i=0;i<names.Length;i++)
         {
             Pages.Children[i].Visibility=i==n?Visibility.Visible:Visibility.Collapsed;
-            var b=(Button)Nav.Children[i];
+            var b=Nav.Children.OfType<Button>().Single(x=>(int)x.Tag==i);
             b.Background=i==n?new SolidColorBrush(Color.FromRgb(27,61,70)):Brushes.Transparent;
             b.Foreground=i==n?Mint:Brushes.LightSteelBlue;
         }
+        if(n==7)BuildStage();
         if(Pages.Parent is ScrollViewer viewer)viewer.ScrollToTop();
         Render();
         Dispatcher.InvokeAsync(()=>{DrawCurve();DrawGraphs();},DispatcherPriority.Loaded);
@@ -179,18 +210,24 @@ public partial class MainWindow : Window
                 if(history.Count>1800)history.RemoveAt(0);
             }
             foreach(var r in frame.Data)if(r.Value is double v)peaks[r.Id]=Math.Max(v,peaks.GetValueOrDefault(r.Id,v));
-            if(cmd.Action=="apply" && frame.Targets.ContainsKey(cmd.Id))profiles[cmd.Id]=cmd.Rule!;
+            if(cmd.Action=="apply" && frame.Accepted)profiles[cmd.Id]=cmd.Rule!;
+            if(cmd.Group!=null)
+            {
+                if(frame.Accepted)foreach(var (id,p) in cmd.Group)profiles[id]=p;
+                SceneNote.Text=frame.Accepted?"Applied "+cmd.Group.Count+" curves. Check actual RPM on Fans.":"Selection failed. Review Activity.";
+            }
             if(cmd.Action=="poll" && frame.Data.Length==0)LogOnce("No sensors found. Review hardware access in Settings.");
             if(cmd.Action!="poll")Log(cmd.Action+" "+cmd.Id+" • "+frame.Targets.Count+" active");
             if(old!=null && old.Targets.Count>frame.Targets.Count && cmd.Action=="poll")Log("Active control count decreased. Check channel status.");
-            Warn(string.Join(Environment.NewLine,frame.Issues));
+            Warn(string.Join(Environment.NewLine,frame.Issues.Concat(alarms.Check(frame.Data,settings.Alerts))));
+            RefreshMini();
             Access.Text=demo?"●  SIMULATION":frame.Admin?"●  Administrator":"●  Read only";
             Status.Text=$"{frame.Data.Length} sensors    /    {frame.Targets.Count} active controls    /    {now:HH:mm:ss}"+(!frame.Admin&&!demo?"    /    Run as admin to enable control":"");
             if(IsVisible&&WindowState!=WindowState.Minimized)Render();
         }
         catch(Exception ex)
         {
-            timer.Stop();Warn("Connection lost. Verify fan speeds. "+ex.Message);
+            timer.Stop();if(summary!=null)summary.Text="Disconnected. Check cooling.";Warn("Connection lost. Verify fan speeds. "+ex.Message);
             Status.Text="Disconnected • readings are stale";ApplyButton.IsEnabled=false;
             if(test)throw;
         }
@@ -222,7 +259,7 @@ public partial class MainWindow : Window
             if(test){Console.Error.WriteLine(ex);Application.Current.Shutdown(1);return;}
             MessageBox.Show("Unable to confirm shutdown. Check cooling. "+ex.Message,"FanMan");
         }
-        tray.Dispose();closed=true;
+        mini?.Close();tray.Dispose();closed=true;
         if(restart!=null)
         {
             try{Process.Start(new ProcessStartInfo(Environment.ProcessPath!,restart=="admin"?"":restart){UseShellExecute=true,Verb=restart=="admin"?"runas":"open"});}
@@ -262,11 +299,20 @@ public partial class MainWindow : Window
                 var card=new Border{Style=(Style)FindResource("Panel"),Child=stack,ToolTip=r.Device+" • "+r.Id};
                 var value=new TextBlock{FontSize=24,FontWeight=FontWeights.SemiBold};
                 var note=new TextBlock{Style=(Style)FindResource("Muted"),TextTrimming=TextTrimming.CharacterEllipsis,TextWrapping=TextWrapping.NoWrap};
-                stack.Children.Add(new TextBlock{Text=r.Name,TextWrapping=TextWrapping.NoWrap,TextTrimming=TextTrimming.CharacterEllipsis});
+                stack.Children.Add(new TextBlock{Text=TitleOf(r),TextWrapping=TextWrapping.NoWrap,TextTrimming=TextTrimming.CharacterEllipsis});
                 stack.Children.Add(value);stack.Children.Add(note);
                 if(interactive)
                 {
                     card.Cursor=Cursors.Hand;card.MouseLeftButtonUp+=(_,_)=>{Navigate(3);Channel.SelectedValue=r.Id;};
+                }
+                if(!interactive && r.Unit=="RPM" && panel!=LabStats)
+                {
+                    card.Cursor=Cursors.Hand;
+                    card.MouseLeftButtonUp+=(_,_)=>{
+                        if(frozen!=null)ToggleFreeze(this,new RoutedEventArgs());
+                        Navigate(6);LeftFan.SelectedValue=r.Id;
+                        if(Selected(RightFan)==r.Id && RightFan.Items.Count>1)RightFan.SelectedIndex=LeftFan.SelectedIndex==0?1:0;
+                    };
                 }
                 panel.Children.Add(card);map[r.Id]=(value,note);
             }
@@ -287,19 +333,26 @@ public partial class MainWindow : Window
         var heat=rows.Where(r=>r.Unit=="°C").ToArray();
         var fans=rows.Where(r=>r.Unit=="RPM").ToArray();
         var controls=rows.Where(r=>r.Unit=="%").ToArray();
-        Choice Item(Reading r)=>new(r.Id,r.Device+"  /  "+r.Name);
+        Choice Item(Reading r)=>new(r.Id,r.Device+"  /  "+TitleOf(r));
+        bool Match(Reading r)=>(r.Name+" "+TitleOf(r)+" "+r.Device+" "+r.Id).Contains(FanSearch.Text.Trim(),StringComparison.OrdinalIgnoreCase);
         switch(page)
         {
             case 0:
                 var cpu=heat.Where(x=>x.Id=="cpu"||x.Id.Contains("cpu/")||x.Name.Contains("CPU Package")).Max(x=>x.Value);
                 var gpu=heat.Where(x=>x.Id=="gpu"||x.Id.StartsWith("nv/")||x.Name.StartsWith("GPU Core")).Max(x=>x.Value);
+                FleetTitle.Text=demo?"SIMULATION    /    NO HARDWARE ACCESS":frame.Targets.Count>0?"CUSTOM COOLING":"MONITORING";
+                FleetNote.Text=$"{fans.Length} RPM sensors    •    {controls.Count(x=>x.Writable)} writable    •    {frame.Targets.Count} active";
                 Cards(Metrics,[new("m1","Hottest CPU sensor","CPU", "°C",cpu),new("m2","Hottest GPU core","GPU","°C",gpu),
                     new("m3","RPM channels","Fans reporting","",fans.Count(x=>x.Value>0))]);
                 Cards(Overview,fans);break;
-            case 1:Cards(Controls,controls,true);Cards(Fans,fans);break;
-            case 2:Options(HeatSelect,heat.Select(Item));Cards(Heat,heat);break;
+            case 1:Cards(Controls,controls.Where(Match),true);Cards(Fans,fans.Where(Match));break;
+            case 6:RenderLab();break;
+            case 2:Options(HeatSelect,heat.Select(Item));Cards(Heat,heat);
+                AlertInfo.Text=(settings.Alerts.TryGetValue(Selected(HeatSelect),out var limit)?"Alert at "+limit+"°C":"No alert set")+"    •    "+settings.Alerts.Count+" configured. Clears 3°C below the limit.";
+                break;
             case 3:
                 Options(Source,new[]{new Choice("max","Hottest available sensor")}.Concat(heat.Select(Item)));
+                Options(Second,new[]{new Choice("","None")}.Concat(heat.Select(Item)));
                 Options(Tach,new[]{new Choice("","Unpaired")}.Concat(fans.Select(Item)));
                 Options(Channel,controls.Select(Item));
                 var selected=controls.FirstOrDefault(x=>x.Id==Selected(Channel));
@@ -314,10 +367,11 @@ public partial class MainWindow : Window
     void Choose()
     {
         string id=Selected(Channel);
+        Alias.Text=settings.Aliases.GetValueOrDefault(id,"");
         if(profiles.TryGetValue(id,out var policy))Fill(policy);
         else
         {
-            Source.SelectedIndex=0;
+            Source.SelectedIndex=0;Second.SelectedIndex=0;Band.Text="2";
             Tach.SelectedValue=frame?.Data.Any(x=>x.Id==id+"/rpm"&&x.Value!=null)==true?id+"/rpm":"";
             Delay.Text="4";SetPoints(balanced);
         }
@@ -329,12 +383,13 @@ public partial class MainWindow : Window
     void Fill(Policy p)
     {
         p.Validate();SetPoints(p.Points);Delay.Text=p.Delay.ToString();
-        Source.SelectedValue=p.Source;Tach.SelectedValue=p.Rpm;
-        if(Source.SelectedIndex<0 || Tach.SelectedIndex<0)MessageBox.Show("Check the sensor choices. This profile refers to missing sensors.");
+        Source.SelectedValue=p.Source;Tach.SelectedValue=p.Rpm;Second.SelectedValue=p.Second;Band.Text=p.Band.ToString();
+        if(Source.SelectedIndex<0 || Tach.SelectedIndex<0 || Second.SelectedIndex<0)Warn("Check sensor choices. This curve refers to missing sensors.");
     }
     Policy Draft()
     {
-        var p=new Policy(Selected(Source),fields.Select(x=>int.Parse(x.Text)).ToArray(),int.Parse(Delay.Text),Selected(Tach));
+        if(Source.SelectedIndex<0||Second.SelectedIndex<0||Tach.SelectedIndex<0)throw new Exception("Review the temperature and RPM choices.");
+        var p=new Policy(Selected(Source),fields.Select(x=>int.Parse(x.Text)).ToArray(),int.Parse(Delay.Text),Selected(Tach),Selected(Second),int.Parse(Band.Text));
         p.Validate();return p;
     }
     async void Apply(object s,RoutedEventArgs e)
@@ -343,7 +398,7 @@ public partial class MainWindow : Window
         {
             var id=Selected(Channel);
             var p=Draft();
-            if(!demo && MessageBox.Show($"Enable manual control for {Channel.Text}?\nSource: {Source.Text}\nSpeeds: {string.Join(", ",p.Points)}%\n\nClose competing controllers. Confirm this is a fan, never a pump. Verify actual RPM and temperatures after applying.",
+            if(!demo && MessageBox.Show($"Enable manual control for {Channel.Text}?\nSources: {Source.Text} / {Second.Text}\nSpeeds: {string.Join(", ",p.Points)}%\n\nClose competing controllers. Confirm this is a fan, never a pump. Verify actual RPM and temperatures after applying.",
                 "FanMan",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
             await Poll(new("apply",id,p));
         }catch(Exception ex){MessageBox.Show(ex.Message,"Check curve");}

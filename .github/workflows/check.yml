@@ -32,7 +32,7 @@ jobs:
           if-no-files-found: error
   release:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release FanMan v0.2.0'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release FanMan v0.3.0'
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -44,13 +44,13 @@ jobs:
         with:
           name: FanMan-windows-x64
           path: dist
-      - name: Publish and verify v0.2.0
+      - name: Publish and verify v0.3.0
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create v0.2.0 dist/FanMan.exe --target "$GITHUB_SHA" --title "FanMan v0.2.0" --notes-file RELEASE.md --latest
-          gh release download v0.2.0 --pattern FanMan.exe --dir verified
+          gh release create v0.3.0 dist/FanMan.exe --target "$GITHUB_SHA" --title "FanMan v0.3.0" --notes-file RELEASE.md --latest
+          gh release download v0.3.0 --pattern FanMan.exe --dir verified
           cmp dist/FanMan.exe verified/FanMan.exe
-          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v0.2.0" --jq '.name=="FanMan v0.2.0" and .tag_name=="v0.2.0" and (.draft==false) and (.assets[0].name=="FanMan.exe") and (.zipball_url!=null)' | grep -qx true
-          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name' | grep -qx v0.2.0
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v0.3.0" --jq '.name=="FanMan v0.3.0" and .tag_name=="v0.3.0" and (.draft==false) and (.assets[0].name=="FanMan.exe") and (.zipball_url!=null)' | grep -qx true
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name' | grep -qx v0.3.0

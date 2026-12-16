@@ -1,6 +1,6 @@
 <Window x:Class="FanMan.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="FanMan" Width="1220" Height="810" MinWidth="920" MinHeight="610" WindowStartupLocation="CenterScreen" Icon="FanMan.png"
- Background="#0C131F" Foreground="#EDF5FF" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
+ Title="FanMan" Width="1280" Height="860" MinWidth="920" MinHeight="610" WindowStartupLocation="CenterScreen" Icon="FanMan.png"
+ Background="#0B1019" Foreground="#EDF5FF" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
  <Window.Resources>
   <SolidColorBrush x:Key="Mint" Color="#55EBCD"/>
   <Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
@@ -9,7 +9,7 @@
    <Setter Property="Margin" Value="0,3,8,3"/><Setter Property="Padding" Value="14,9"/><Setter Property="Cursor" Value="Hand"/>
    <Setter Property="FontWeight" Value="SemiBold"/>
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-    <Border Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+    <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
      <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
     </Border>
     <ControlTemplate.Triggers>
@@ -22,14 +22,14 @@
    <Setter Property="Background" Value="{StaticResource Mint}"/><Setter Property="Foreground" Value="#0B2227"/>
   </Style>
   <Style TargetType="TextBox"><Setter Property="Background" Value="#0D1726"/><Setter Property="Foreground" Value="White"/><Setter Property="CaretBrush" Value="White"/><Setter Property="BorderBrush" Value="#384C64"/><Setter Property="Padding" Value="8,6"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
-  <Style x:Key="Panel" TargetType="Border"><Setter Property="CornerRadius" Value="12"/><Setter Property="Background" Value="#152134"/><Setter Property="Padding" Value="18"/><Setter Property="Margin" Value="0,0,10,12"/></Style>
+  <Style x:Key="Panel" TargetType="Border"><Setter Property="CornerRadius" Value="12"/><Setter Property="Background" Value="#151F2E"/><Setter Property="Padding" Value="18"/><Setter Property="Margin" Value="0,0,10,12"/></Style>
   <Style x:Key="Muted" TargetType="TextBlock"><Setter Property="Foreground" Value="#A1B5CC"/><Setter Property="FontSize" Value="13"/><Setter Property="Margin" Value="0,5,0,6"/></Style>
   <Style x:Key="Title" TargetType="TextBlock"><Setter Property="FontSize" Value="19"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,8"/></Style>
   <Style TargetType="ComboBox"><Setter Property="Padding" Value="8"/><Setter Property="MinHeight" Value="32"/><Setter Property="Margin" Value="0,0,8,8"/></Style>
  </Window.Resources>
  <Grid>
   <Grid.ColumnDefinitions><ColumnDefinition Width="196"/><ColumnDefinition/></Grid.ColumnDefinitions>
-  <Border Background="#111C2C" Padding="16,24,10,18">
+  <Border Background="#101927" Padding="16,24,10,18">
    <DockPanel>
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="3,0,0,32">
      <Image Width="40" Height="40" Source="FanMan.png"/><TextBlock Text="FanMan" FontSize="23" FontWeight="Bold" Margin="9,0"/>
@@ -38,14 +38,15 @@
      <TextBlock x:Name="Access" Foreground="{StaticResource Mint}" Margin="5,6"/>
      <Button x:Name="Admin" Content="Run as admin" Click="Elevate"/>
      <Button Content="Minimize to tray" Click="ToTray"/>
-     <TextBlock Text="FanManager  /  v0.2.0" Style="{StaticResource Muted}"/>
+     <TextBlock Text="FanManager  /  v0.3.0" Style="{StaticResource Muted}"/>
     </StackPanel>
-    <StackPanel x:Name="Nav"/>
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Nav"/></ScrollViewer>
    </DockPanel>
   </Border>
   <DockPanel Grid.Column="1" Margin="26,22,16,12">
    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
     <Button DockPanel.Dock="Right" Content="Restore all" Click="Restore" Style="{StaticResource Primary}"/>
+    <Button DockPanel.Dock="Right" Content="Mini view" Click="OpenMini"/>
     <TextBlock x:Name="PageTitle" FontSize="30" FontWeight="SemiBold"/>
    </DockPanel>
    <TextBlock DockPanel.Dock="Bottom" x:Name="Status" Style="{StaticResource Muted}" Text="Discovering devices..."/>
@@ -55,17 +56,27 @@
    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
     <Grid x:Name="Pages">
      <StackPanel>
+      <Border CornerRadius="14" Padding="20,16" Margin="0,0,10,14">
+       <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.6"><GradientStop Color="#143F48" Offset="0"/><GradientStop Color="#152B44" Offset="0.65"/><GradientStop Color="#18243C" Offset="1"/></LinearGradientBrush></Border.Background>
+       <DockPanel>
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+         <Button Content="Compare RPM" Click="GoLab"/><Button Content="Profiles" Click="GoProfiles" Style="{StaticResource Primary}"/>
+        </StackPanel>
+        <StackPanel><TextBlock x:Name="FleetTitle" Foreground="{StaticResource Mint}" FontSize="12" FontWeight="Bold"/>
+         <TextBlock x:Name="FleetNote" Margin="0,6,6,0" FontSize="18" FontWeight="SemiBold"/></StackPanel>
+       </DockPanel></Border>
       <UniformGrid x:Name="Metrics" Columns="3"/>
       <Border Style="{StaticResource Panel}"><StackPanel>
        <DockPanel><TextBlock Text="Temperature history" Style="{StaticResource Title}"/><TextBlock Text="Last 3 minutes" HorizontalAlignment="Right" Style="{StaticResource Muted}"/></DockPanel>
        <Canvas Height="192" x:Name="History" ClipToBounds="True"/>
        <TextBlock x:Name="Legend" Style="{StaticResource Muted}"/>
       </StackPanel></Border>
-      <TextBlock Text="Fan channels" Style="{StaticResource Title}"/>
+      <DockPanel><TextBlock DockPanel.Dock="Right" Text="Click any fan to compare its RPM" Style="{StaticResource Muted}"/><TextBlock Text="Fan channels" Style="{StaticResource Title}"/></DockPanel>
       <UniformGrid x:Name="Overview" Columns="3"/>
      </StackPanel>
      <StackPanel>
       <TextBlock Style="{StaticResource Muted}" Text="Select a control to tune it. Each speed sensor is listed separately so you can pair the correct RPM reading. A detected header may be empty."/>
+      <DockPanel Margin="0,4,0,12"><Button Content="Identify a fan" DockPanel.Dock="Right" Click="GoLab"/><Button Content="Clear" DockPanel.Dock="Right" Click="ClearFilter"/><TextBox Width="235" DockPanel.Dock="Left" x:Name="FanSearch" Margin="0,3,10,3" ToolTip="Search device name, alias or channel"/><TextBlock DockPanel.Dock="Right" Text="Search by name or device" Style="{StaticResource Muted}"/></DockPanel>
       <TextBlock Text="Speed controls" Style="{StaticResource Title}"/>
       <UniformGrid x:Name="Controls" Columns="3"/>
       <TextBlock Text="Tachometers" Style="{StaticResource Title}"/>
@@ -74,6 +85,11 @@
      <StackPanel>
       <DockPanel><Button Content="Clear peaks" DockPanel.Dock="Right" Click="ClearPeaks"/><TextBlock Style="{StaticResource Muted}" Text="All available temperature sensors. Peaks are tracked for this session."/></DockPanel>
       <Border Style="{StaticResource Panel}"><StackPanel><ComboBox x:Name="HeatSelect" DisplayMemberPath="Label" SelectedValuePath="Id"/><Canvas x:Name="HeatPlot" Height="165" ClipToBounds="True"/></StackPanel></Border>
+      <Border Style="{StaticResource Panel}"><StackPanel>
+       <TextBlock Text="Temperature alert" Style="{StaticResource Title}"/>
+       <WrapPanel><TextBlock Text="Notify me at" Margin="0,0,10,0"/><TextBox Width="56" x:Name="AlertValue" Text="80"/><TextBlock Text="°C" Margin="6,0,16,0"/><Button Content="Set for selected sensor" Click="SetAlert"/><Button Content="Remove" Click="ClearAlert"/></WrapPanel>
+       <TextBlock x:Name="AlertInfo" Style="{StaticResource Muted}"/>
+      </StackPanel></Border>
       <UniformGrid x:Name="Heat" Columns="3"/>
      </StackPanel>
      <StackPanel>
@@ -81,18 +97,25 @@
        <StackPanel>
         <TextBlock Text="Control channel" Style="{StaticResource Muted}"/>
         <ComboBox x:Name="Channel" DisplayMemberPath="Label" SelectedValuePath="Id"/>
-        <UniformGrid Columns="2">
+        <DockPanel><Button Content="Save name" DockPanel.Dock="Right" Click="Rename"/><TextBox x:Name="Alias" ToolTip="Local channel name" MaxLength="36" Margin="0,3,8,3"/></DockPanel>
+        <UniformGrid Columns="3">
          <StackPanel><TextBlock Text="Temperature source" Style="{StaticResource Muted}"/><ComboBox x:Name="Source" DisplayMemberPath="Label" SelectedValuePath="Id"/></StackPanel>
-         <StackPanel><TextBlock Text="RPM sensor for stall detection" Style="{StaticResource Muted}"/><ComboBox x:Name="Tach" DisplayMemberPath="Label" SelectedValuePath="Id"/></StackPanel>
+         <StackPanel><TextBlock Text="Second source • take hotter" Style="{StaticResource Muted}"/><ComboBox x:Name="Second" DisplayMemberPath="Label" SelectedValuePath="Id"/></StackPanel>
+         <StackPanel><TextBlock Text="Stall detection" Style="{StaticResource Muted}"/><ComboBox x:Name="Tach" DisplayMemberPath="Label" SelectedValuePath="Id"/></StackPanel>
         </UniformGrid>
-        <WrapPanel><Button Click="Preset" Content="Quiet"/><Button Click="Preset" Content="Balanced"/><Button Click="Preset" Content="Performance"/><Button Click="Preset" Content="Full speed"/><TextBlock Text="Cooldown (s)" Margin="16,0,8,0"/><TextBox x:Name="Delay" Width="54" Text="4"/></WrapPanel>
+        <WrapPanel><Button Click="Preset" Content="Quiet"/><Button Click="Preset" Content="Balanced"/><Button Click="Preset" Content="Performance"/><Button Click="Preset" Content="Full speed"/><TextBlock Text="Cooldown (s)" Margin="16,0,8,0"/><TextBox x:Name="Delay" Width="46" Text="4"/><TextBlock Text="Hysteresis (°C)" Margin="12,0,6,0"/><TextBox x:Name="Band" Width="44" Text="2" ToolTip="Hold speed on small temperature drops, 0 to 8 degrees"/></WrapPanel>
         <Canvas x:Name="Curve" Background="Transparent" Height="175" Cursor="Hand" ClipToBounds="True"/>
         <UniformGrid Columns="6" x:Name="Points"/>
-        <TextBlock Style="{StaticResource Muted}" Text="Drag a point or enter percentages. Higher driver limits and thermal minimums take priority. Apply each channel separately. Never select a pump header."/>
-        <WrapPanel><Button x:Name="ApplyButton" Style="{StaticResource Primary}" Click="Apply" Content="Apply to channel"/><Button Click="ResetOne" Content="Restore channel"/><Button Click="Save" Content="Save profile"/><Button Click="LoadProfile" Content="Load profile"/></WrapPanel>
+        <TextBlock Style="{StaticResource Muted}" Text="Drag a point or enter percentages. Higher driver limits and thermal minimums take priority. Never select a pump header."/>
+        <WrapPanel><Button x:Name="ApplyButton" Style="{StaticResource Primary}" Click="Apply" Content="Apply to channel"/><Button Click="ResetOne" Content="Restore channel"/><Button Click="StageOne" Content="Stage for profile"/><Button Click="Save" Content="Export curve"/><Button Click="LoadProfile" Content="Import curve"/></WrapPanel>
         <TextBlock x:Name="PolicyInfo" Foreground="{StaticResource Mint}" Margin="0,8,0,0"/>
        </StackPanel>
       </Border>
+      <Border Style="{StaticResource Panel}"><StackPanel>
+       <DockPanel><Button Content="Replay draft" DockPanel.Dock="Right" Click="Replay"/><TextBlock Text="Curve replay" Style="{StaticResource Title}"/></DockPanel>
+       <TextBlock x:Name="ReplayInfo" Style="{StaticResource Muted}" Text="Estimate the draft response against recent sensor history without writing to hardware."/>
+       <Canvas x:Name="ReplayPlot" Height="132" ClipToBounds="True"/>
+      </StackPanel></Border>
      </StackPanel>
      <StackPanel>
       <WrapPanel><Button Content="Export readings (CSV)" Click="Export"/><Button Content="Copy diagnostics" Click="CopyReport"/></WrapPanel>
@@ -103,7 +126,7 @@
      </StackPanel>
      <StackPanel>
       <Border Style="{StaticResource Panel}"><StackPanel>
-       <TextBlock Text="FanMan 0.2.0" Style="{StaticResource Title}"/>
+       <TextBlock Text="FanMan 0.3.0" Style="{StaticResource Title}"/>
        <TextBlock x:Name="UpdateInfo" Style="{StaticResource Muted}" Text="Check GitHub for a newer release."/>
        <WrapPanel><Button Content="Check for updates" Click="Update" Style="{StaticResource Primary}"/><Button Content="Open releases" Click="OpenReleases"/></WrapPanel>
        <CheckBox x:Name="AutoCheck" Foreground="White" Margin="0,12" Content="Check for updates at startup" Click="Preference"/>
@@ -115,6 +138,47 @@
        <TextBlock Text="Refresh interval" Style="{StaticResource Muted}"/>
        <ComboBox x:Name="Interval" SelectedIndex="0" Width="200" HorizontalAlignment="Left"><ComboBoxItem Content="1 second"/><ComboBoxItem Content="2 seconds"/><ComboBoxItem Content="3 seconds"/></ComboBox>
        <TextBlock Style="{StaticResource Muted}" Text="Minimizing to tray keeps cooling active and pauses chart rendering. Closing the window requests automatic control for every active channel."/>
+      </StackPanel></Border>
+     </StackPanel>
+     <StackPanel>
+      <Border Style="{StaticResource Panel}">
+       <StackPanel>
+        <DockPanel>
+         <ComboBox DockPanel.Dock="Right" Width="135" x:Name="LabSpan" SelectedIndex="1"><ComboBoxItem Content="1 minute"/><ComboBoxItem Content="3 minutes"/><ComboBoxItem Content="10 minutes"/></ComboBox>
+         <TextBlock Text="RPM comparison" Style="{StaticResource Title}"/>
+        </DockPanel>
+        <UniformGrid Columns="2">
+         <StackPanel><TextBlock Text="●  FAN A" Foreground="{StaticResource Mint}" Margin="0,4,0,6"/><ComboBox x:Name="LeftFan" DisplayMemberPath="Label" SelectedValuePath="Id"/></StackPanel>
+         <StackPanel><TextBlock Text="●  FAN B" Foreground="#53BFFF" Margin="0,4,0,6"/><ComboBox x:Name="RightFan" DisplayMemberPath="Label" SelectedValuePath="Id"/></StackPanel>
+        </UniformGrid>
+        <UniformGrid Columns="3" x:Name="LabStats"/>
+        <Canvas Height="175" x:Name="LabPlot" ClipToBounds="True" Background="Transparent"/>
+        <TextBlock x:Name="LabSummary" Style="{StaticResource Muted}"/>
+        <WrapPanel><Button x:Name="Freeze" Content="Freeze graph" Click="ToggleFreeze"/><Button Content="Export comparison" Click="ExportPair"/><Button x:Name="Fault" Content="Simulate RPM gap" Click="FaultDemo"/></WrapPanel>
+       </StackPanel>
+      </Border>
+      <Border Style="{StaticResource Panel}"><StackPanel>
+       <TextBlock Text="Identify a fan" Style="{StaticResource Title}"/>
+       <TextBlock Style="{StaticResource Muted}" Text="Select a known fan header in automatic mode. The test requests 100% for 9 seconds and checks which RPM sensor responds. Never use a pump or an unknown header."/>
+       <ComboBox x:Name="ProbeChannel" DisplayMemberPath="Label" SelectedValuePath="Id"/>
+       <WrapPanel><Button x:Name="ProbeButton" Content="Start test" Click="Identify" Style="{StaticResource Primary}"/><Button x:Name="StopProbe" Content="Stop test" Click="CancelIdentify"/><Button x:Name="UsePair" Content="Review match in Curves" Click="ReviewMatch"/></WrapPanel>
+       <TextBlock x:Name="ProbeState" Foreground="{StaticResource Mint}" Margin="0,8"/>
+       <StackPanel x:Name="Results"/>
+      </StackPanel></Border>
+     </StackPanel>
+     <StackPanel>
+      <Border Style="{StaticResource Panel}"><StackPanel>
+       <TextBlock Text="Cooling profiles" Style="{StaticResource Title}"/>
+       <TextBlock Style="{StaticResource Muted}" Text="Save a set of curves for a game, a quiet desktop or a long render. Loading a profile only stages it for review."/>
+       <DockPanel><Button Content="Load" Click="Recall" DockPanel.Dock="Right"/><Button Content="Delete" Click="Forget" DockPanel.Dock="Right"/><ComboBox x:Name="SceneList" DisplayMemberPath="Name"/></DockPanel>
+       <DockPanel><Button Content="Save as profile" DockPanel.Dock="Right" Click="SaveScene"/><TextBox x:Name="SceneName" MaxLength="44" Margin="0,3,8,3" ToolTip="Profile name" Text="Gaming"/></DockPanel>
+      </StackPanel></Border>
+      <Border Style="{StaticResource Panel}"><StackPanel>
+       <DockPanel><Button DockPanel.Dock="Right" Content="Add a curve" Click="GoCurves"/><TextBlock Text="Staged channels" Style="{StaticResource Title}"/></DockPanel>
+       <TextBlock Style="{StaticResource Muted}" Text="Review every channel and sensor. Applying replaces the curves on these channels only. Unlisted channels keep their current settings."/>
+       <StackPanel x:Name="StagedRows" Margin="0,8"/>
+       <WrapPanel><Button x:Name="ApplyScene" Content="Apply selection" Style="{StaticResource Primary}" Click="RunScene"/><Button Content="Capture active curves" Click="Capture"/><Button Content="Clear selection" Click="ClearScene"/></WrapPanel>
+       <TextBlock x:Name="SceneNote" Foreground="{StaticResource Mint}" Margin="0,8"/>
       </StackPanel></Border>
      </StackPanel>
     </Grid>
