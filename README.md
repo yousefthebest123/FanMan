@@ -16,6 +16,20 @@ A native Windows x64 fan controller and temperature monitor. The single executab
 4. Select a control in **Fans**, verify which physical fan it drives and choose its temperature source in **Curves**. Pair its RPM sensor if known. Check the selected channel carefully. Never use an unknown header or a pump as a fan. Test channels individually before grouping them.
 5. **Restore all** requests automatic control for channels this session changed. Use it before closing the app. Closing also requests restoration. **Minimize to tray** keeps the process running. Double-click the tray icon to reopen.
 
+## Set a fan percentage
+
+1. In **Fans**, click **Fixed %** on a supported channel. Type a whole percentage, move the slider or click a quick preset.
+2. Check the temperature sources and optional RPM pairing. Press **Apply to channel**. Editing alone never changes the fan.
+3. Compare the fixed request, active target and reported percentage. The driver controls the actual RPM. Use **Restore channel** or **Ctrl+R** to release control.
+
+The editor accepts 35 to 100%. Channel minimums, temperature limits, cooldown and hysteresis can keep the active target above your request. For example, with a 65% request the thermal minimum raises the target to 80% at 70°C. FanMan does not support forcing a fan to stop.
+
+## Build a custom curve
+
+Click **Curve** in Fans. Enter temperatures in the °C row and duty percentages in the % row, or drag points horizontally and vertically. Double-click the plot to add a point, or use **+ Point** to split the largest gap. Select a dot or its box and choose **Remove selected** to delete it. Use 2 to 12 points with strictly increasing whole-degree temperatures and nondecreasing speeds. Below the first point the first speed applies. The last point stays at 80°C and 100%. The amber line shows minimums that raise your draft. The actual target can also be affected by guard sensors and cooldown.
+
+Both modes support profile staging, JSON export and replay. A fixed request keeps temperature protection enabled. Existing six-point curves use their original temperatures.
+
 ## Find a mismatched fan
 
 1. Go to **Fan Lab** and select two RPM sensors. Pick a time window and hover over the graph to inspect individual samples. Freeze it while the controller continues to monitor. Export the data for comparison.
@@ -48,7 +62,7 @@ Shortcuts work while the main window has focus. Right-click the tray icon for mo
 | Overview | See CPU and GPU temperature history and live RPM. |
 | Fans | Inspect reported speeds and tune supported channels independently. |
 | Heat | Select a sensor for its three-minute graph. View and clear session peaks. |
-| Curves | Drag six points, enter exact speeds, use presets, set cooldown and pair stall monitoring. Save or load a JSON profile for a channel. |
+| Curves | Set a fixed percentage or edit 2 to 12 temperature and speed pairs, use presets, set cooldown and pair stall monitoring. Save or load a JSON profile for a channel. |
 | Fan Lab | Run a timed identification test, compare graphs, freeze and export paired RPM. |
 | Profiles | Save named groups with distinct curves, temperature inputs and tachometers. |
 | Activity | View control events, utilization and power. Export up to 1,800 polling samples or copy a diagnostic summary. Review device names before sharing. |
