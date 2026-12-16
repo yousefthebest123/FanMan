@@ -101,10 +101,24 @@ def main():
     parser.add_argument('--gpu', type=int, default=0)
     parser.add_argument('--no-browser', action='store_true')
     args = parser.parse_args()
+    packaged = getattr(sys, 'frozen', False) and os.name == 'nt'
+    if packaged:
+        import ctypes
+        dialog = ctypes.windll.user32.MessageBoxW
+        if len(sys.argv) == 1:
+            choice = dialog(None, 'Open live NVIDIA monitoring?\n\n'
+                            'Yes    Monitor your GPU (fan control starts off)\n'
+                            'No      Try the simulator without touching hardware\n'
+                            'Cancel    Exit', 'FanMan v0.1.1', 0x23)
+            if choice not in (6, 7):
+                return 0
+            args.demo = choice == 7
     if not args.demo:
         try:
             d = Nvidia(args.gpu)
         except (AttributeError, OSError, ValueError) as e:
+            if packaged:
+                dialog(None, f'Cannot open GPU. {e}\nLaunch again and choose No for demo mode.', 'FanMan', 0x30)
             print(f'Cannot open GPU. {e}\nUse --demo for simulation.')
             return 1
         import ctypes
@@ -112,6 +126,8 @@ def main():
         kernel.CreateMutexW.restype = ctypes.c_void_p
         handle = kernel.CreateMutexW(None, False, 'Local\\FanMan-'+d.uuid)
         if not handle or ctypes.get_last_error() == 183:
+            if packaged:
+                dialog(None, 'Close any other FanMan session for this GPU.', 'FanMan', 0x30)
             print('Unable to lock GPU. Close any other FanMan session.')
             return 1
         m = Manager(d, Guard(d, args.gpu))

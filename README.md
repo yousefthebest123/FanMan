@@ -1,18 +1,17 @@
 # FanMan
 
-FanMan (short for FanManager) is an open-source Windows GPU fan controller with a local browser dashboard. **0.1.0 experimental preview** · GPLv3 · Python 3.10+
+FanMan (FanManager) is an open-source GPU fan controller for Windows with a local browser dashboard.
 
-Try the simulator first. Physical fan control and crash recovery still need testing on supported Windows hardware. Do not run unattended or use this as your only thermal protection.
+**[Download FanMan.exe for Windows x64](https://github.com/yousefthebest123/FanMan/releases/download/v0.1.1/FanMan.exe)** · [Release notes and source code](https://github.com/yousefthebest123/FanMan/releases/tag/v0.1.1) · GPLv3
 
-## Start in two clicks
+## Getting started
 
-1. [Download the source ZIP](https://github.com/yousefthebest123/FanMan/archive/refs/heads/main.zip) and extract it. Install [64-bit Python](https://www.python.org/downloads/windows/) with the Python launcher or add Python to PATH. No additional Python packages are required to run FanMan.
-2. Open **Demo.cmd** to explore simulated telemetry without accessing any GPU. Select **Simulate RPM gap** and wait five samples to see a mismatch warning.
-3. Open **FanMan.cmd** for live monitoring on Windows. Keep the console open. The dashboard uses a random loopback port. Keep the private session URL to yourself.
-4. In **Curve studio**, choose Quiet, Balanced or Performance. Drag points, edit percentages, set the cooldown and add individual boosts. Save profiles as JSON and import them later. Profiles never activate at startup.
-5. Before enabling control, close other fan utilities and check fan operation. Apply the curve and confirm. Watch temperatures and visually verify fan response. Use **Restore automatic** to release an active curve and **Quit** to close the server.
+1. Download **FanMan.exe** and double-click it. The single file includes Python and the dashboard. No installer, commands or separate files are needed.
+2. Choose **No** to try the simulator first. Choose **Yes** for live monitoring on a supported NVIDIA GPU. The dashboard opens in your default browser. Keep the console window open and its private session link to yourself.
+3. In **Curve studio**, choose Quiet, Balanced or Performance. Drag points, edit percentages, set the cooldown and add individual boosts. Save profiles as JSON and import them later. Profiles never activate at startup.
+4. Before enabling control, close other fan utilities and check fan operation. Apply the curve and confirm. Watch temperatures and visually verify fan response. Use **Restore automatic** to release an active curve and **Quit** to close the server.
 
-For additional GPUs run `py -3 fanman.py --gpu 1` (zero-based NVML index). On Linux or macOS use `python3 fanman.py --demo` for simulation only. Add `--no-browser` to print the local URL without opening it.
+**Experimental preview.** The executable is unsigned. Physical fan control and recovery need verification on supported hardware. Do not run unattended or use as your only thermal protection.
 
 ## What works
 
@@ -29,13 +28,13 @@ If the dashboard disconnects, check the console. If the driver fails to restore 
 
 ## Development
 
-Run `python -m unittest -v` for hardware-free tests. For the browser smoke test install Playwright, run `python -m playwright install chromium`, then `python browser_test.py`. To build a portable Windows folder with PyInstaller installed:
+From source, use Python 3.10+ and run `python fanman.py --demo` for simulation or `python fanman.py --gpu 0` for Windows monitoring (zero-based NVML index). Run `python -m unittest -v` for hardware-free tests. For the browser smoke test install Playwright, run `python -m playwright install chromium`, then `python browser_test.py`. To build a standalone Windows executable with PyInstaller installed:
 
 ```powershell
-python -m PyInstaller --clean --noconfirm --onedir --name FanMan --add-data "ui:ui" fanman.py
-dist\FanMan\FanMan.exe --demo
+python -m PyInstaller --clean --noconfirm --onefile --name FanMan --add-data "ui:ui" fanman.py
+dist\FanMan.exe --demo
 ```
 
-Keep the entire output folder together. Builds are unsigned. Report issues with the GPU model, driver version, error text and steps to reproduce. Omit session URLs and GPU UUIDs.
+Report issues with the GPU model, driver version, error text and steps to reproduce. Omit session URLs and GPU UUIDs.
 
 See [LICENSE](LICENSE) for the GNU General Public License version 3.
