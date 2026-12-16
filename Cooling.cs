@@ -205,9 +205,14 @@ public sealed class Cooling : IDisposable
                 }
                 int speed=loop.Next(Math.Max(output.Floor,loop.Rule.Target(temp)),now);
                 if(loop.Speed==speed)continue;
-                if(id.StartsWith("/") )owned.Add(id); // LHM callbacks can throw after modifying a controller.
+                if(id.StartsWith("/"))owned.Add(id); // LHM callbacks can throw after modifying a controller.
                 try {output.Set(speed);}
-                catch{denied.Add(id);throw;}
+                catch
+                {
+                    denied.Add(id);
+                    rows[id]=r with {Writable=false};
+                    throw;
+                }
                 owned.Add(id);
                 loop.Speed=speed;
             }

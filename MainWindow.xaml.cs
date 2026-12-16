@@ -20,7 +20,20 @@ public partial class MainWindow : Window
     readonly string[] icons={"\uE80F","\uE9D9","\uE9CA","\uE9D2","\uE9D5","\uE713"};
     readonly DispatcherTimer timer=new();
     readonly TextBox[] fields=new TextBox[6];
-    readonly List<(DateTime At,Reading[] Data)> history=new();
+    // Keep one schema per sensor layout. Samples retain numbers only.
+    sealed class Layout(Reading[] data)
+    {
+        public readonly Reading[] Fields=data;
+        public readonly Dictionary<string,int> Index=data.Select((x,i)=>(x.Id,i)).ToDictionary(x=>x.Id,x=>x.i);
+        public bool Matches(Reading[] next)
+        {
+            if(next.Length!=Fields.Length)return false;
+            for(int i=0;i<next.Length;i++)if(next[i].Id!=Fields[i].Id)return false;
+            return true;
+        }
+    }
+    Layout? layout;
+    readonly List<(DateTime At,Layout Schema,double[] Values)> history=new(1801);
     readonly Dictionary<string,double> peaks=new();
     readonly Dictionary<string,Policy> profiles=new();
     readonly Dictionary<Panel,Dictionary<string,(TextBlock Value,TextBlock Note)>> tiles=new();
@@ -33,6 +46,7 @@ public partial class MainWindow : Window
     bool busy,closing,closed,started;
     int page,drag=-1;
     string lastIssue="";
+    long holdUntil;
     string? restart;
     static readonly int[] balanced={40,45,55,68,82,100};
 
@@ -92,8 +106,14 @@ public partial class MainWindow : Window
             if(test)
             {
                 Tests.Assert(frame?.Data.Length>10);
+                Tests.Assert(Icon!=null && Nav.Children.Count==6 && history.Count==1);
                 for(int i=0;i<6;i++){Navigate(i);UpdateLayout();Render();}
-                await Poll(new("apply","fan0",new("cpu",balanced,4)));
+                Navigate(3);
+                Channel.SelectedValue="fan0";
+                Source.SelectedValue="cpu";
+                Tach.SelectedValue="fan0/rpm";
+                Tests.Assert(Draft().Source=="cpu" && Draft().Rpm=="fan0/rpm");
+                await Poll(new("apply","fan0",Draft()));
                 Tests.Assert(frame!.Targets.ContainsKey("fan0"));
                 await Poll(new("all"));
                 Tests.Assert(frame!.Targets.Count==0);
@@ -118,6 +138,7 @@ public partial class MainWindow : Window
         Render();
         Dispatcher.InvokeAsync(()=>{DrawCurve();DrawGraphs();},DispatcherPriority.Loaded);
     }
+    void LogOnce(string text){if(!log.Any(x=>x.EndsWith(text)))Log(text);}
     void Log(string text)
     {
         log.Enqueue(DateTime.Now.ToString("HH:mm:ss")+"   "+text);
@@ -126,6 +147,8 @@ public partial class MainWindow : Window
     }
     void Warn(string text)
     {
+        if(text=="" && Environment.TickCount64<holdUntil)return;
+        if(text!="")holdUntil=Environment.TickCount64+7500;
         Warning.Text=text;Banner.Visibility=text==""?Visibility.Collapsed:Visibility.Visible;
         if(lastIssue!=text && text!="")
         {
@@ -149,10 +172,15 @@ public partial class MainWindow : Window
             var old=frame;
             frame=await session.Send(cmd);
             var now=DateTime.Now;
-            if(cmd.Action=="poll")history.Add((now,frame.Data));
-            if(history.Count>1800)history.RemoveAt(0);
+            if(cmd.Action=="poll")
+            {
+                if(layout==null||!layout.Matches(frame.Data))layout=new Layout(frame.Data);
+                history.Add((now,layout,frame.Data.Select(x=>x.Value??double.NaN).ToArray()));
+                if(history.Count>1800)history.RemoveAt(0);
+            }
             foreach(var r in frame.Data)if(r.Value is double v)peaks[r.Id]=Math.Max(v,peaks.GetValueOrDefault(r.Id,v));
             if(cmd.Action=="apply" && frame.Targets.ContainsKey(cmd.Id))profiles[cmd.Id]=cmd.Rule!;
+            if(cmd.Action=="poll" && frame.Data.Length==0)LogOnce("No sensors found. Review hardware access in Settings.");
             if(cmd.Action!="poll")Log(cmd.Action+" "+cmd.Id+" • "+frame.Targets.Count+" active");
             if(old!=null && old.Targets.Count>frame.Targets.Count && cmd.Action=="poll")Log("Active control count decreased. Check channel status.");
             Warn(string.Join(Environment.NewLine,frame.Issues));
@@ -363,10 +391,13 @@ public partial class MainWindow : Window
         {
             if(ids[i]==null)continue;
             var series=new Polyline{Stroke=i==0?Mint:Blue,StrokeThickness=2.5};
-            foreach(var (at,rows) in history.TakeLast(185))
+            foreach(var (at,schema,values) in history.TakeLast(185))
             {
                 double age=(now-at).TotalSeconds;
-                if(age>180||rows.FirstOrDefault(x=>x.Id==ids[i])?.Value is not double v)continue;
+                if(age>180)continue;
+                if(!schema.Index.TryGetValue(ids[i]!,out int index))continue;
+                var v=values[index];
+                if(!double.IsFinite(v))continue;
                 series.Points.Add(new Point(30+(1-age/180)*(c.ActualWidth-32),10+(1-Math.Clamp(v,0,100)/100)*(c.ActualHeight-20)));
             }
             c.Children.Add(series);
@@ -374,7 +405,7 @@ public partial class MainWindow : Window
     }
     void DrawCurve()
     {
-        if(page!=3||Curve.ActualWidth<50)return;
+        if(page!=3||Curve.ActualWidth<50||Curve.ActualHeight<25)return;
         GridLines(Curve);
         var line=new Polyline{Stroke=Mint,StrokeThickness=3};
         Curve.Children.Add(line);
@@ -395,17 +426,27 @@ public partial class MainWindow : Window
         if(int.TryParse(fields[drag+1].Text,out var b))hi=Math.Clamp(b,lo,100);
         fields[drag].Text=Math.Clamp((int)Math.Round(100-100*(e.GetPosition(Curve).Y-10)/(Curve.ActualHeight-20)),lo,hi).ToString();
     }
-    void Export(object s,RoutedEventArgs e)
+    async void Export(object s,RoutedEventArgs e)
     {
         try
         {
             var d=new SaveFileDialog{Filter="CSV|*.csv",FileName=demo?"FanMan-demo.csv":"FanMan.csv"};
             if(d.ShowDialog()!=true)return;
             string Q(string v)=>"\""+("=+-@".Contains(v.FirstOrDefault())?"'":"")+v.Replace("\"","\"\"")+"\"";
-            using var file=new StreamWriter(d.FileName,false,new System.Text.UTF8Encoding(true));
+            var samples=history.ToArray();
+            var path=d.FileName;
+            await Task.Run(()=>{
+            using var file=new StreamWriter(path,false,new System.Text.UTF8Encoding(true));
             file.WriteLine("time,device,id,sensor,value,unit");
-            foreach(var (at,rows) in history)foreach(var r in rows)
-                file.WriteLine($"{at:O},{Q(r.Device)},{Q(r.Id)},{Q(r.Name)},{r.Value?.ToString(CultureInfo.InvariantCulture)},{Q(r.Unit)}");
+            foreach(var (at,schema,values) in samples)
+            for(int i=0;i<values.Length;i++)
+            {
+                var r=schema.Fields[i];
+                string value=double.IsFinite(values[i])?values[i].ToString(CultureInfo.InvariantCulture):"";
+                file.WriteLine($"{at:O},{Q(r.Device)},{Q(r.Id)},{Q(r.Name)},{value},{Q(r.Unit)}");
+            }
+            });
+            Log("Export complete");
         }catch(Exception ex){MessageBox.Show(ex.Message);}
     }
     void CopyReport(object s,RoutedEventArgs e)
