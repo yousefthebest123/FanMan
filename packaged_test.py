@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 with tempfile.TemporaryDirectory() as folder:
     exe = shutil.copy('dist/FanMan.exe', folder)
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith('PYTHON')}
-    env['PATH'] = str(Path(env['SystemRoot']) / 'System32')
+    env['PATH'] = str(Path(os.environ['SYSTEMROOT']) / 'System32')
     p = subprocess.Popen([exe, '--demo', '--no-browser'], cwd=folder, env=env,
                          stdout=subprocess.PIPE, text=True)
     try:
